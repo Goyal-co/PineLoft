@@ -8,7 +8,7 @@ The Pine Loft is a premium vacation rental project featuring two luxury villas i
 - **Admin login:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` are inserted into `admins` when that email is missing. Tables are created on first use if they do not exist.
 - **Payments:** Removed (direct booking requests without payment); admin confirms after manual payment
 - **Booking hold:** Requests are `pending` with a 2-hour `hold_expires_at`; admin Confirm → `confirmed` (permanent block), Cancel → `cancelled` (dates free); expired holds auto-cancel on next check
-- **Email:** Brevo transactional API (`BREVO_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) — skipped if the API key is unset. The sender address must be verified in Brevo. Hold, confirmation, and cancellation emails use the site theme, logo, and villa photo. Set `NEXT_PUBLIC_SITE_URL` to the public site so those images load in inboxes.
+- **Email:** Brevo transactional API (`BREVO_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL`) — skipped if the API key is unset. The sender address must be verified in Brevo (Gmail addresses are rejected; use `The Pine Loft <alert@thepineloft.com>`), and guest replies go to `ADMIN_EMAIL`. Emails and push alerts are sent after the response via `after()`. `vercel.json` pins functions to `bom1` (Mumbai) next to the RDS database. Hold, confirmation, and cancellation emails use the site theme, logo, and villa photo. Set `NEXT_PUBLIC_SITE_URL` to the public site so those images load in inboxes.
 - **Admin PWA:** `/admin` is installable (manifest + service worker); enable Web Push with `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` for mobile booking alerts
 - **Components:** Radix UI / shadcn/ui
 

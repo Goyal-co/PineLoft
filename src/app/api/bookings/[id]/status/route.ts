@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { cancelBooking, confirmBooking, toDateString } from '@/lib/booking-service';
 import { sendBookingCancelledEmail, sendBookingConfirmedEmail } from '@/lib/email';
 import { VILLA_IDS } from '@/lib/ical-config';
@@ -38,8 +38,9 @@ export async function POST(
       siteUrl: req.nextUrl.origin,
     };
 
-    if (action === 'confirm') await sendBookingConfirmedEmail(payload);
-    else await sendBookingCancelledEmail(payload);
+    after(() =>
+      action === 'confirm' ? sendBookingConfirmedEmail(payload) : sendBookingCancelledEmail(payload)
+    );
 
     return NextResponse.json({ success: true, booking });
   } catch (error: any) {

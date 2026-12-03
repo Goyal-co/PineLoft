@@ -27,7 +27,6 @@ async function sendEmail(input: {
     console.warn('[email] BREVO_API_KEY missing — skipping email');
     return;
   }
-
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -68,38 +67,41 @@ function validEmail(value?: string) {
   return !!value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
+// Guest replies go to the owner's inbox, since the sending address is a no-reply style alert address.
 async function deliverToGuest(kind: MailKind, booking: BookingMailPayload) {
   if (!validEmail(booking.guestEmail)) return;
-  await deliver(kind, booking, booking.guestEmail, booking.guestName);
+  await deliver(kind, booking, booking.guestEmail, booking.guestName, adminEmail());
 }
 
 async function deliverToAdmin(kind: MailKind, booking: BookingMailPayload) {
   await deliver(kind, booking, adminEmail(), 'The Pine Loft', validEmail(booking.guestEmail) ? booking.guestEmail : undefined);
 }
 
-export async function sendBookingRequestEmails(booking: BookingMailPayload) {
-  try {
-    await deliverToAdmin('hold-admin', booking);
-    await deliverToGuest('hold-guest', booking);
-  } catch (error) {
-    console.error('[email] Failed to send booking request emails:', error);
+// Guest and admin copies are independent: send in parallel and log each failure separately.
+async function sendPair(label: string, jobs: Array<Promise<void>>) {
+  const results = await Promise.allSettled(jobs);
+  for (const result of results) {
+    if (result.status === 'rejected') console.error(`[email] ${label} failed:`, result.reason);
   }
+}
+
+export async function sendBookingRequestEmails(booking: BookingMailPayload) {
+  await sendPair('booking request email', [
+    deliverToAdmin('hold-admin', booking),
+    deliverToGuest('hold-guest', booking),
+  ]);
 }
 
 export async function sendBookingConfirmedEmail(booking: BookingMailPayload) {
-  try {
-    await deliverToGuest('confirmed-guest', booking);
-    await deliverToAdmin('confirmed-admin', booking);
-  } catch (error) {
-    console.error('[email] Failed to send confirm email:', error);
-  }
+  await sendPair('confirmation email', [
+    deliverToGuest('confirmed-guest', booking),
+    deliverToAdmin('confirmed-admin', booking),
+  ]);
 }
 
 export async function sendBookingCancelledEmail(booking: BookingMailPayload) {
-  try {
-    await deliverToGuest('cancelled-guest', booking);
-    await deliverToAdmin('cancelled-admin', booking);
-  } catch (error) {
-    console.error('[email] Failed to send cancel email:', error);
-  }
+  await sendPair('cancellation email', [
+    deliverToGuest('cancelled-guest', booking),
+    deliverToAdmin('cancelled-admin', booking),
+  ]);
 }

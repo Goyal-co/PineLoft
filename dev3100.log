@@ -4,21 +4,15 @@
    - Environments: .env
 
  ✓ Starting...
- ✓ Ready in 2.4s
+ ✓ Ready in 3.1s
  ○ Compiling /api/bookings/booked-dates ...
- ✓ Compiled /api/bookings/booked-dates in 797ms (374 modules)
- GET /api/bookings/booked-dates?villa_id=a28724b5-42cd-437c-b3ef-92e63ef4b4ae 200 in 2956ms
- ✓ Compiled /api/admin/login in 382ms (376 modules)
- POST /api/admin/login 200 in 520ms
- ✓ Compiled /api/admin/bookings in 183ms (380 modules)
- POST /api/admin/bookings 401 in 218ms
- POST /api/admin/bookings 400 in 10ms
- POST /api/admin/bookings 200 in 103ms
- GET /api/bookings/booked-dates?villa_id=a28724b5-42cd-437c-b3ef-92e63ef4b4ae 200 in 1718ms
- POST /api/admin/bookings 409 in 36ms
- ✓ Compiled /api/bookings/ical in 269ms (421 modules)
- GET /api/bookings/ical?villa_id=1 200 in 326ms
- ✓ Compiled /api/bookings/[id]/status in 97ms (423 modules)
- POST /api/bookings/f2b97cce-360f-4d9a-a5a2-8ff35ad3af0b/status 200 in 1932ms
- GET /api/bookings/booked-dates?villa_id=a28724b5-42cd-437c-b3ef-92e63ef4b4ae 200 in 2338ms
+ ✓ Compiled /api/bookings/booked-dates in 1038ms (374 modules)
+ GET /api/bookings/booked-dates?villa_id=1 200 in 1479ms
+ ✓ Compiled /api/admin/login in 274ms (376 modules)
+ POST /api/admin/login 200 in 400ms
+ GET /api/bookings/booked-dates?villa_id=1 200 in 16ms
+ ✓ Compiled /api/bookings/confirm in 468ms (446 modules)
+ POST /api/bookings/confirm 200 in 573ms
+ ✓ Compiled /api/bookings/[id]/status in 350ms (448 modules)
+ POST /api/bookings/fadde3e9-757f-480d-a326-c640327ca768/status 200 in 1122ms
 [?25h

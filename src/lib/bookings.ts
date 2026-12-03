@@ -41,7 +41,20 @@ export function isActivelyBlocking(
   return false;
 }
 
-export async function ensureSchema() {
+// Schema setup is ~12 round trips; run it once per server instance, not on every query.
+let schemaReady: Promise<void> | null = null;
+
+export function ensureSchema(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = runSchema().catch((error) => {
+      schemaReady = null; // retry on next call
+      throw error;
+    });
+  }
+  return schemaReady;
+}
+
+async function runSchema() {
   await query(`
     CREATE TABLE IF NOT EXISTS bookings (
       id text PRIMARY KEY,

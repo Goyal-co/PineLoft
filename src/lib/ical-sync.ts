@@ -19,7 +19,19 @@ const SYNC_COOLDOWN_MS = 10 * 60 * 1000; // auto-sync at most every 10 minutes
 let lastAutoSyncAt = 0;
 let syncInFlight: Promise<unknown> | null = null;
 
-export async function ensureCalendarFeedSchema() {
+let feedSchemaReady: Promise<void> | null = null;
+
+export function ensureCalendarFeedSchema(): Promise<void> {
+  if (!feedSchemaReady) {
+    feedSchemaReady = runCalendarFeedSchema().catch((error) => {
+      feedSchemaReady = null;
+      throw error;
+    });
+  }
+  return feedSchemaReady;
+}
+
+async function runCalendarFeedSchema() {
   await ensureSchema();
   await query(`
     CREATE TABLE IF NOT EXISTS calendar_feeds (
@@ -192,10 +204,7 @@ export async function syncFeed(feed: CalendarFeed) {
 
 export async function syncAllFeeds() {
   const feeds = await listCalendarFeeds();
-  const results = [];
-  for (const feed of feeds) {
-    results.push(await syncFeed(feed));
-  }
+  const results = await Promise.all(feeds.map((feed) => syncFeed(feed)));
   lastAutoSyncAt = Date.now();
   return {
     success: true,
@@ -209,6 +218,18 @@ export async function syncAllFeeds() {
 export async function maybeAutoSync(force = false) {
   if (!force && Date.now() - lastAutoSyncAt < SYNC_COOLDOWN_MS) {
     return { skipped: true, reason: 'cooldown' as const };
+  }
+  if (!force) {
+    // Serverless instances restart often; the last sync time is shared through the database.
+    await ensureCalendarFeedSchema();
+    const { rows } = await query<{ last: string | null }>(
+      `SELECT max(last_synced_at) AS last FROM calendar_feeds WHERE ical_url <> ''`
+    );
+    const last = rows[0]?.last ? new Date(rows[0].last).getTime() : 0;
+    if (last && Date.now() - last < SYNC_COOLDOWN_MS) {
+      lastAutoSyncAt = last;
+      return { skipped: true, reason: 'cooldown' as const };
+    }
   }
   if (syncInFlight) return syncInFlight;
   syncInFlight = syncAllFeeds()

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import {
   findOverlappingActiveBookings,
   holdExpiresAt,
@@ -54,7 +54,8 @@ export async function POST(req: NextRequest) {
       hold_expires_at: expires,
     });
 
-    await sendBookingRequestEmails({
+    // Emails and push alerts go out after the response, so the guest isn't kept waiting.
+    const mail = {
       id: booking.id,
       villaName: villaName(booking.villa_id),
       checkIn: bookingData.check_in,
@@ -65,12 +66,16 @@ export async function POST(req: NextRequest) {
       totalPrice: Number(booking.total_price) || 0,
       holdExpiresAt: booking.hold_expires_at,
       siteUrl: req.nextUrl.origin,
-    });
-
-    await notifyAdmins({
-      title: 'New booking request',
-      body: `${booking.guest_name} · ${villaName(booking.villa_id)} · ${bookingData.check_in} → ${bookingData.check_out}`,
-      url: '/admin',
+    };
+    after(async () => {
+      await Promise.allSettled([
+        sendBookingRequestEmails(mail),
+        notifyAdmins({
+          title: 'New booking request',
+          body: `${booking.guest_name} · ${mail.villaName} · ${bookingData.check_in} → ${bookingData.check_out}`,
+          url: '/admin',
+        }),
+      ]);
     });
 
     return NextResponse.json({

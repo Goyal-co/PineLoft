@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import {
   createManualBooking,
   findOverlappingActiveBookings,
@@ -57,16 +57,18 @@ export async function POST(req: NextRequest) {
     });
 
     if (guestEmail && body.send_email !== false) {
-      await sendBookingConfirmedEmail({
-        villaName: villa.name,
-        checkIn,
-        checkOut,
-        guestName,
-        guestEmail,
-        guestPhone,
-        totalPrice,
-        siteUrl: req.nextUrl.origin,
-      });
+      after(() =>
+        sendBookingConfirmedEmail({
+          villaName: villa.name,
+          checkIn,
+          checkOut,
+          guestName,
+          guestEmail,
+          guestPhone,
+          totalPrice,
+          siteUrl: req.nextUrl.origin,
+        })
+      );
     }
 
     return NextResponse.json({ success: true, booking });
