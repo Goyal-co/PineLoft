@@ -56,6 +56,40 @@ export async function queryBookingInsert(input: {
   return booking;
 }
 
+/** Booking entered by the admin (phone / walk-in / offline payment): confirmed immediately. */
+export async function createManualBooking(input: {
+  villa_id: string;
+  check_in: string;
+  check_out: string;
+  guest_name: string;
+  guest_email: string;
+  guest_phone: string;
+  total_price: number;
+}) {
+  await ensureSchema();
+  const id = newId();
+  await query(
+    `INSERT INTO bookings (
+      id, villa_id, check_in, check_out, guest_name, guest_email, guest_phone,
+      total_price, payment_status, hold_expires_at,
+      razorpay_order_id, razorpay_payment_id, created_at
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'confirmed',NULL,'ADMIN_MANUAL','ADMIN_MANUAL',to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
+    [
+      id,
+      input.villa_id,
+      input.check_in,
+      input.check_out,
+      input.guest_name,
+      input.guest_email,
+      input.guest_phone,
+      input.total_price,
+    ]
+  );
+  const booking = await getBookingById(id);
+  if (!booking) throw new Error('Failed to create booking');
+  return booking;
+}
+
 export async function listAllBookings() {
   await expireStaleHolds();
   const { rows } = await query<BookingRow>(

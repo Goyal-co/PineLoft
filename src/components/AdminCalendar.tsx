@@ -55,11 +55,13 @@ export default function AdminCalendar({
   villas,
   updatingId,
   onCancel,
+  onAdd,
 }: {
   bookings: Booking[];
   villas: Villa[];
   updatingId: string | null;
   onCancel: (booking: Booking) => void;
+  onAdd: (villaId: string, checkIn: string) => void;
 }) {
   const [villaId, setVillaId] = useState<string>(villas[0]?.id || "");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -147,11 +149,14 @@ export default function AdminCalendar({
             <button
               key={key}
               type="button"
-              onClick={() => setSelected(isSelected ? null : booking ? key : null)}
-              disabled={!booking}
-              className={`h-14 sm:h-20 p-1.5 text-left align-top transition-all ${cellClass(booking?.payment_status)} ${
+              onClick={() => {
+                if (booking) setSelected(isSelected ? null : key);
+                else onAdd(activeVillaId, key);
+              }}
+              title={booking ? undefined : "Add a booking starting this day"}
+              className={`h-14 sm:h-20 p-1.5 text-left align-top transition-all cursor-pointer ${cellClass(booking?.payment_status)} ${
                 inMonth ? "" : "opacity-40"
-              } ${isSelected ? "ring-2 ring-inset ring-neutral-900" : ""} ${booking ? "cursor-pointer" : "cursor-default"}`}
+              } ${isSelected ? "ring-2 ring-inset ring-neutral-900" : ""} ${booking ? "" : "hover:bg-neutral-50"}`}
             >
               <span className="text-xs font-medium">{format(d, "d")}</span>
               {booking && (
@@ -163,6 +168,8 @@ export default function AdminCalendar({
           );
         })}
       </div>
+
+      <p className="mt-3 text-xs text-neutral-400">Click an empty day to add a booking starting that day.</p>
 
       <div className="flex flex-wrap gap-4 mt-4 text-xs text-neutral-500">
         <span className="flex items-center gap-2"><i className="w-3 h-3 rounded bg-green-100 border border-green-300" /> Confirmed</span>

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { 
   CalendarCheck, 
   CalendarDays, 
+  Plus, 
   MessageSquare, 
   User, 
   Phone, 
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import AdminPwaControls from "@/components/AdminPwaControls";
 import AdminCalendar from "@/components/AdminCalendar";
+import AdminManualBooking from "@/components/AdminManualBooking";
 
 function statusBadgeClass(status: string) {
   if (status === "confirmed" || status === "paid") return "bg-green-50 text-green-600";
@@ -43,6 +45,7 @@ export default function AdminDashboard() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSavingFeeds, setIsSavingFeeds] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [manualBooking, setManualBooking] = useState<{ villaId?: string; checkIn?: string } | null>(null);
   const [feedUrls, setFeedUrls] = useState({
     airbnb1: "",
     airbnb2: "",
@@ -388,10 +391,27 @@ export default function AdminDashboard() {
 
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">
-          <div className="mb-6 md:mb-10">
-            <h1 className="text-2xl md:text-3xl font-serif capitalize">{activeTab}</h1>
-            <p className="text-sm text-neutral-400 mt-1">Manage bookings, holds, and guest leads. Install the app on your phone for push alerts.</p>
+          <div className="mb-6 md:mb-10 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-serif capitalize">{activeTab}</h1>
+              <p className="text-sm text-neutral-400 mt-1">Manage bookings, holds, and guest leads. Install the app on your phone for push alerts.</p>
+            </div>
+            {(activeTab === "bookings" || activeTab === "calendar") && (
+              <Button onClick={() => setManualBooking({})} className="gap-2">
+                <Plus size={16} />
+                Add booking
+              </Button>
+            )}
           </div>
+          {manualBooking && (
+            <AdminManualBooking
+              villas={villas}
+              initialVillaId={manualBooking.villaId}
+              initialCheckIn={manualBooking.checkIn}
+              onClose={() => setManualBooking(null)}
+              onCreated={fetchData}
+            />
+          )}
 
           {isLoading ? (
             <div className="flex flex-col items-center justify-center h-64 opacity-20">
@@ -406,6 +426,7 @@ export default function AdminDashboard() {
                   villas={villas}
                   updatingId={updatingId}
                   onCancel={cancelWithConfirm}
+                  onAdd={(villaId, checkIn) => setManualBooking({ villaId, checkIn })}
                 />
               ) : activeTab === "bookings" ? (
                 <div className="grid gap-6">
@@ -439,7 +460,7 @@ export default function AdminDashboard() {
                                   </div>
                                   <div className="flex items-center gap-2 text-sm text-neutral-500">
                                     <Mail size={14} className="text-neutral-400" />
-                                    {booking.guest_email}
+                                    {booking.guest_email || "No email"}
                                   </div>
                                   <div className="flex items-center gap-2 text-sm text-neutral-500">
                                     <Phone size={14} className="text-neutral-400" />

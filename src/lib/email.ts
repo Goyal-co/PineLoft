@@ -63,10 +63,24 @@ async function deliver(kind: MailKind, booking: BookingMailPayload, to: string, 
   });
 }
 
+// Manual (admin) bookings may have no guest email; skip the guest copy then.
+function validEmail(value?: string) {
+  return !!value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+async function deliverToGuest(kind: MailKind, booking: BookingMailPayload) {
+  if (!validEmail(booking.guestEmail)) return;
+  await deliver(kind, booking, booking.guestEmail, booking.guestName);
+}
+
+async function deliverToAdmin(kind: MailKind, booking: BookingMailPayload) {
+  await deliver(kind, booking, adminEmail(), 'The Pine Loft', validEmail(booking.guestEmail) ? booking.guestEmail : undefined);
+}
+
 export async function sendBookingRequestEmails(booking: BookingMailPayload) {
   try {
-    await deliver('hold-admin', booking, adminEmail(), 'The Pine Loft', booking.guestEmail);
-    await deliver('hold-guest', booking, booking.guestEmail, booking.guestName);
+    await deliverToAdmin('hold-admin', booking);
+    await deliverToGuest('hold-guest', booking);
   } catch (error) {
     console.error('[email] Failed to send booking request emails:', error);
   }
@@ -74,8 +88,8 @@ export async function sendBookingRequestEmails(booking: BookingMailPayload) {
 
 export async function sendBookingConfirmedEmail(booking: BookingMailPayload) {
   try {
-    await deliver('confirmed-guest', booking, booking.guestEmail, booking.guestName);
-    await deliver('confirmed-admin', booking, adminEmail(), 'The Pine Loft', booking.guestEmail);
+    await deliverToGuest('confirmed-guest', booking);
+    await deliverToAdmin('confirmed-admin', booking);
   } catch (error) {
     console.error('[email] Failed to send confirm email:', error);
   }
@@ -83,8 +97,8 @@ export async function sendBookingConfirmedEmail(booking: BookingMailPayload) {
 
 export async function sendBookingCancelledEmail(booking: BookingMailPayload) {
   try {
-    await deliver('cancelled-guest', booking, booking.guestEmail, booking.guestName);
-    await deliver('cancelled-admin', booking, adminEmail(), 'The Pine Loft', booking.guestEmail);
+    await deliverToGuest('cancelled-guest', booking);
+    await deliverToAdmin('cancelled-admin', booking);
   } catch (error) {
     console.error('[email] Failed to send cancel email:', error);
   }
