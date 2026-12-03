@@ -1,0 +1,200 @@
+import { HOLD_HOURS } from '@/lib/bookings';
+
+export type BookingMailPayload = {
+  id?: string;
+  villaName: string;
+  checkIn: string;
+  checkOut: string;
+  guestName: string;
+  guestEmail: string;
+  guestPhone: string;
+  totalPrice: number;
+  holdExpiresAt?: string | Date | null;
+  siteUrl?: string;
+};
+
+export type MailKind = 'hold-admin' | 'hold-guest' | 'confirmed-admin' | 'confirmed-guest' | 'cancelled-admin' | 'cancelled-guest';
+
+const VILLA_IMAGES: Record<string, string> = {
+  'Villa 1': '/images/DSC01435-1-resized-1766657865657.jpg',
+  'Villa 2': '/images/DSC05877-resized-1766657893555.jpg',
+};
+
+export function siteBase(origin?: string) {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const base = configured || origin || 'http://localhost:3000';
+  return base.replace(/\/$/, '');
+}
+
+function asset(base: string, path: string) {
+  return `${base}${path}`;
+}
+
+function esc(value: string | number | null | undefined) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function prettyDate(value: string) {
+  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+function money(amount: number) {
+  return `₹${Number(amount || 0).toLocaleString('en-IN')}`;
+}
+
+function holdText(booking: BookingMailPayload) {
+  if (!booking.holdExpiresAt) return `${HOLD_HOURS} hours from the request`;
+  return new Date(booking.holdExpiresAt).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+const COPY: Record<MailKind, { eyebrow: string; title: string; intro: (b: BookingMailPayload) => string; note: (b: BookingMailPayload) => string; subject: (b: BookingMailPayload) => string }> = {
+  'hold-admin': {
+    eyebrow: 'Dates held',
+    title: 'A new stay is waiting',
+    intro: (b) => `${b.guestName} requested ${b.villaName}. Those nights are blocked for ${HOLD_HOURS} hours while you collect payment.`,
+    note: (b) => `The hold ends ${holdText(b)}. Confirm the booking after payment, or cancel it to release the dates immediately.`,
+    subject: (b) => `Dates held — ${b.villaName} · ${b.guestName}`,
+  },
+  'hold-guest': {
+    eyebrow: 'Request received',
+    title: 'Your dates are held',
+    intro: (b) => `Thank you, ${b.guestName}. We have received your request for ${b.villaName} and held the dates for ${HOLD_HOURS} hours.`,
+    note: (b) => `Our team will contact you before ${holdText(b)} to arrange payment. The dates stay reserved only until then.`,
+    subject: (b) => `Request received — ${b.villaName}`,
+  },
+  'confirmed-admin': {
+    eyebrow: 'Confirmed',
+    title: 'The stay is confirmed',
+    intro: (b) => `${b.guestName}'s stay at ${b.villaName} is now confirmed. The dates remain blocked.`,
+    note: () => 'The calendar block is permanent until you cancel the booking.',
+    subject: (b) => `Booking confirmed — ${b.villaName} · ${b.guestName}`,
+  },
+  'confirmed-guest': {
+    eyebrow: 'Confirmed',
+    title: 'Your stay is confirmed',
+    intro: (b) => `${b.guestName}, your stay at ${b.villaName} is confirmed. We look forward to welcoming you.`,
+    note: () => 'These dates are reserved for you. If your plans change, message us on WhatsApp.',
+    subject: (b) => `Booking confirmed — ${b.villaName}`,
+  },
+  'cancelled-admin': {
+    eyebrow: 'Released',
+    title: 'The hold has been released',
+    intro: (b) => `${b.guestName}'s request for ${b.villaName} is cancelled. Those dates are open again.`,
+    note: () => 'The calendar no longer blocks these nights.',
+    subject: (b) => `Request cancelled — ${b.villaName} · ${b.guestName}`,
+  },
+  'cancelled-guest': {
+    eyebrow: 'Released',
+    title: 'Your request has been released',
+    intro: (b) => `${b.guestName}, your request for ${b.villaName} is no longer holding those dates.`,
+    note: () => 'If you would still like to stay, send a new request or message us on WhatsApp.',
+    subject: (b) => `Request released — ${b.villaName}`,
+  },
+};
+
+function row(label: string, value: string) {
+  return `<tr>
+    <td style="padding:10px 0;border-bottom:1px solid #e7dfd2;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#8a7b68;width:38%;">${label}</td>
+    <td style="padding:10px 0;border-bottom:1px solid #e7dfd2;font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#2c241c;text-align:right;">${value}</td>
+  </tr>`;
+}
+
+export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) {
+  const base = siteBase(booking.siteUrl);
+  const copy = COPY[kind];
+  const logo = asset(base, '/logo.png');
+  const photo = asset(base, VILLA_IMAGES[booking.villaName] || VILLA_IMAGES['Villa 1']);
+  const isAdmin = kind.endsWith('admin');
+  const ctaHref = isAdmin ? `${base}/admin` : 'https://wa.me/919686602879';
+  const ctaLabel = isAdmin ? 'Open admin' : 'WhatsApp us';
+  const eyebrowColor = kind.startsWith('cancelled') ? '#8a7b68' : '#2d503e';
+
+  const details = [
+    row('Villa', esc(booking.villaName)),
+    row('Arrival', esc(prettyDate(booking.checkIn))),
+    row('Departure', esc(prettyDate(booking.checkOut))),
+    row('Guest', esc(booking.guestName)),
+    isAdmin ? row('Email', esc(booking.guestEmail)) : '',
+    isAdmin ? row('Phone', esc(booking.guestPhone)) : '',
+    row('Total', esc(money(booking.totalPrice))),
+    kind.startsWith('hold') ? row('Held until', esc(holdText(booking))) : '',
+    booking.id && isAdmin ? row('Reference', esc(booking.id)) : '',
+  ].join('');
+
+  const html = `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#f6f1e7;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f1e7;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fbf8f2;border:1px solid #e7dfd2;">
+        <tr><td align="center" style="background:#2d503e;padding:28px 24px 24px;">
+          <img src="${logo}" width="88" height="88" alt="The Pine Loft" style="display:block;border:0;border-radius:50%;background:#fbf8f2;" />
+          <p style="margin:16px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.28em;text-transform:uppercase;color:#f6f1e7;">The Pine Loft</p>
+          <p style="margin:6px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;color:#d7e3d4;">Serenity Redefined</p>
+        </td></tr>
+        <tr><td style="padding:0;">
+          <img src="${photo}" width="600" alt="${esc(booking.villaName)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+        </td></tr>
+        <tr><td style="padding:32px 32px 8px;">
+          <p style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.22em;text-transform:uppercase;color:${eyebrowColor};">${esc(copy.eyebrow)}</p>
+          <h1 style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:32px;line-height:1.2;color:#2c241c;">${esc(copy.title)}</h1>
+          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#4a4036;">${esc(copy.intro(booking))}</p>
+        </td></tr>
+        <tr><td style="padding:8px 32px 8px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${details}</table>
+        </td></tr>
+        <tr><td style="padding:8px 32px 28px;">
+          <p style="margin:16px 0 22px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.6;color:#4a4036;">${esc(copy.note(booking))}</p>
+          <a href="${ctaHref}" style="display:inline-block;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;padding:14px 22px;">${ctaLabel}</a>
+        </td></tr>
+        <tr><td style="background:#efe8dc;padding:22px 32px;">
+          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">Devanahalli, Bengaluru<br/>WhatsApp +91 96866 02879<br/>thepineloftblr@gmail.com</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    'The Pine Loft — Serenity Redefined',
+    copy.eyebrow,
+    copy.title,
+    '',
+    copy.intro(booking),
+    '',
+    `Villa: ${booking.villaName}`,
+    `Arrival: ${prettyDate(booking.checkIn)}`,
+    `Departure: ${prettyDate(booking.checkOut)}`,
+    `Guest: ${booking.guestName}`,
+    isAdmin ? `Email: ${booking.guestEmail}` : '',
+    isAdmin ? `Phone: ${booking.guestPhone}` : '',
+    `Total: ${money(booking.totalPrice)}`,
+    kind.startsWith('hold') ? `Held until: ${holdText(booking)}` : '',
+    booking.id && isAdmin ? `Reference: ${booking.id}` : '',
+    '',
+    copy.note(booking),
+    '',
+    isAdmin ? `Admin: ${base}/admin` : 'WhatsApp: +91 96866 02879',
+  ].filter(Boolean).join('\n');
+
+  return { subject: copy.subject(booking), html, text };
+}

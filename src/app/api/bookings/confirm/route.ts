@@ -1,0 +1,86 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  findOverlappingActiveBookings,
+  holdExpiresAt,
+  queryBookingInsert,
+} from '@/lib/booking-service';
+import { sendBookingRequestEmails } from '@/lib/email';
+import { notifyAdmins } from '@/lib/push';
+import { VILLA_IDS } from '@/lib/ical-config';
+
+function villaName(villaId: string) {
+  if (villaId === VILLA_IDS[1]) return 'Villa 1';
+  if (villaId === VILLA_IDS[2]) return 'Villa 2';
+  return 'Villa';
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const { bookingData } = await req.json();
+
+    if (
+      !bookingData?.villa_id ||
+      !bookingData?.check_in ||
+      !bookingData?.check_out ||
+      !bookingData?.guest_name ||
+      !bookingData?.guest_email ||
+      !bookingData?.guest_phone
+    ) {
+      return NextResponse.json({ error: 'Missing booking data' }, { status: 400 });
+    }
+
+    const overlaps = await findOverlappingActiveBookings(
+      bookingData.villa_id,
+      bookingData.check_in,
+      bookingData.check_out
+    );
+
+    if (overlaps.length > 0) {
+      return NextResponse.json(
+        { error: 'Sorry, these dates are no longer available.' },
+        { status: 409 }
+      );
+    }
+
+    const expires = holdExpiresAt();
+    const booking = await queryBookingInsert({
+      villa_id: bookingData.villa_id,
+      check_in: bookingData.check_in,
+      check_out: bookingData.check_out,
+      guest_name: bookingData.guest_name,
+      guest_email: bookingData.guest_email,
+      guest_phone: bookingData.guest_phone,
+      total_price: Number(bookingData.total_price) || 0,
+      hold_expires_at: expires,
+    });
+
+    await sendBookingRequestEmails({
+      id: booking.id,
+      villaName: villaName(booking.villa_id),
+      checkIn: bookingData.check_in,
+      checkOut: bookingData.check_out,
+      guestName: booking.guest_name,
+      guestEmail: booking.guest_email,
+      guestPhone: booking.guest_phone,
+      totalPrice: Number(booking.total_price) || 0,
+      holdExpiresAt: booking.hold_expires_at,
+      siteUrl: req.nextUrl.origin,
+    });
+
+    await notifyAdmins({
+      title: 'New booking request',
+      body: `${booking.guest_name} · ${villaName(booking.villa_id)} · ${bookingData.check_in} → ${bookingData.check_out}`,
+      url: '/admin',
+    });
+
+    return NextResponse.json({
+      success: true,
+      booking,
+      hold_expires_at: booking.hold_expires_at,
+      message: 'Request received. Dates are held for 2 hours while we confirm.',
+    });
+  } catch (error: any) {
+    console.error('Booking confirmation failed:', error);
+    return NextResponse.json({ error: error.message || 'Booking failed' }, { status: 500 });
+  }
+}
