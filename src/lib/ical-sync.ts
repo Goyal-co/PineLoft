@@ -1,6 +1,6 @@
 import { query } from '@/lib/db';
 import { ensureSchema, newId } from '@/lib/bookings';
-import { upsertExternalBooking } from '@/lib/booking-service';
+import { releaseMissingExternalBookings, upsertExternalBooking } from '@/lib/booking-service';
 import { AIRBNB_ICAL_URLS, VILLA_IDS } from '@/lib/ical-config';
 
 export type CalendarSource = 'airbnb' | 'makemytrip';
@@ -149,6 +149,13 @@ export async function syncFeed(feed: CalendarFeed) {
       if (result.inserted) imported += 1;
     }
 
+    // Dates the platform no longer lists (cancelled there) become available again here.
+    const released = await releaseMissingExternalBookings({
+      villa_id: feed.villa_id,
+      source: label,
+      keep: events.map((e) => ({ check_in: e.start, check_out: e.end })),
+    });
+
     await query(
       `UPDATE calendar_feeds
        SET last_synced_at = $1, last_sync_status = $2, last_imported = $3
@@ -162,6 +169,7 @@ export async function syncFeed(feed: CalendarFeed) {
       villa_id: feed.villa_id,
       parsed: events.length,
       imported,
+      released,
       success: true,
     };
   } catch (error: any) {

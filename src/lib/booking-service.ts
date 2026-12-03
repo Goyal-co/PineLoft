@@ -161,13 +161,23 @@ export async function upsertExternalBooking(input: {
   source?: string;
 }) {
   await ensureSchema();
-  const existing = await query<{ id: string }>(
-    `SELECT id FROM bookings
-     WHERE villa_id = $1 AND check_in = $2 AND check_out = $3
-     LIMIT 1`,
+  const existing = await query<{ id: string; payment_status: string; razorpay_payment_id: string | null }>(
+    `SELECT id, payment_status, razorpay_payment_id FROM bookings
+     WHERE villa_id = $1 AND check_in = $2 AND check_out = $3`,
     [input.villa_id, input.check_in, input.check_out]
   );
-  if (existing.rows[0]) return { inserted: false };
+
+  // Dates are already blocked by an active booking or hold.
+  if (existing.rows.some((row) => row.payment_status !== 'cancelled')) {
+    return { inserted: false };
+  }
+
+  // The platform blocked these dates again after an earlier cancellation: re-activate.
+  const revivable = existing.rows.find((row) => row.razorpay_payment_id === 'EXTERNAL_SYNC');
+  if (revivable) {
+    await query(`UPDATE bookings SET payment_status = 'external' WHERE id = $1`, [revivable.id]);
+    return { inserted: true };
+  }
 
   await query(
     `INSERT INTO bookings (
@@ -185,5 +195,29 @@ export async function upsertExternalBooking(input: {
     ]
   );
   return { inserted: true };
+}
+
+/**
+ * Free dates that Airbnb / MakeMyTrip no longer publish.
+ * Only touches bookings this sync imported from that same platform.
+ */
+export async function releaseMissingExternalBookings(input: {
+  villa_id: string;
+  source: string;
+  keep: Array<{ check_in: string; check_out: string }>;
+}) {
+  await ensureSchema();
+  const keepKeys = input.keep.map((e) => `${e.check_in}|${e.check_out}`);
+  const result = await query(
+    `UPDATE bookings
+     SET payment_status = 'cancelled'
+     WHERE villa_id = $1
+       AND payment_status = 'external'
+       AND razorpay_payment_id = 'EXTERNAL_SYNC'
+       AND razorpay_order_id LIKE $2
+       AND NOT ((check_in || '|' || check_out) = ANY($3::text[]))`,
+    [input.villa_id, `EXTERNAL_${input.source.toUpperCase()}_%`, keepKeys]
+  );
+  return result.rowCount ?? 0;
 }
 
