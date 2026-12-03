@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { 
   CalendarCheck, 
   MessageSquare, 
@@ -44,11 +44,10 @@ export default function AdminDashboard() {
   const [feedUrls, setFeedUrls] = useState({
     airbnb1: "",
     airbnb2: "",
-    gcal1: "",
-    gcal2: "",
     mmt1: "",
     mmt2: "",
   });
+  const feedsDirty = useRef(false);
   const [feedMeta, setFeedMeta] = useState<any[]>([]);
   const [lastSyncMessage, setLastSyncMessage] = useState("");
   const [auth, setAuth] = useState<"checking" | "in" | "out">("checking");
@@ -79,14 +78,15 @@ export default function AdminDashboard() {
         setFeedMeta(feeds);
         const findUrl = (villaId: string, source: string) =>
           feeds.find((f: any) => f.villa_id === villaId && f.source === source)?.ical_url || "";
-        setFeedUrls({
-          airbnb1: findUrl(VILLA_1, "airbnb"),
-          airbnb2: findUrl(VILLA_2, "airbnb"),
-          gcal1: findUrl(VILLA_1, "gcal"),
-          gcal2: findUrl(VILLA_2, "gcal"),
-          mmt1: findUrl(VILLA_1, "makemytrip"),
-          mmt2: findUrl(VILLA_2, "makemytrip"),
-        });
+        // Never overwrite links the admin has typed but not saved yet.
+        if (!feedsDirty.current) {
+          setFeedUrls({
+            airbnb1: findUrl(VILLA_1, "airbnb"),
+            airbnb2: findUrl(VILLA_2, "airbnb"),
+            mmt1: findUrl(VILLA_1, "makemytrip"),
+            mmt2: findUrl(VILLA_2, "makemytrip"),
+          });
+        }
       }
     } catch (error) {
       console.error("Error fetching admin data:", error);
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
     c.message.toLowerCase().includes(search.toLowerCase())
   );
 
-  const saveFeeds = async () => {
+  const saveFeeds = async (): Promise<boolean> => {
     setIsSavingFeeds(true);
     try {
       const res = await fetch("/api/bookings/calendar-feeds", {
@@ -187,8 +187,6 @@ export default function AdminDashboard() {
           feeds: [
             { villa_id: VILLA_1, source: "airbnb", ical_url: feedUrls.airbnb1 },
             { villa_id: VILLA_2, source: "airbnb", ical_url: feedUrls.airbnb2 },
-            { villa_id: VILLA_1, source: "gcal", ical_url: feedUrls.gcal1 },
-            { villa_id: VILLA_2, source: "gcal", ical_url: feedUrls.gcal2 },
             { villa_id: VILLA_1, source: "makemytrip", ical_url: feedUrls.mmt1 },
             { villa_id: VILLA_2, source: "makemytrip", ical_url: feedUrls.mmt2 },
           ],
@@ -196,10 +194,13 @@ export default function AdminDashboard() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to save feeds");
+      feedsDirty.current = false;
       setFeedMeta(json.feeds || []);
       toast.success("Calendar links saved — auto-sync is enabled");
+      return true;
     } catch (error: any) {
       toast.error(error.message || "Failed to save calendar links");
+      return false;
     } finally {
       setIsSavingFeeds(false);
     }
@@ -208,6 +209,8 @@ export default function AdminDashboard() {
   const runAutoSync = async () => {
     setIsSyncing(true);
     try {
+      // Save any pasted links first so the sync uses them.
+      if (feedsDirty.current && !(await saveFeeds())) return;
       const res = await fetch("/api/bookings/auto-sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -563,7 +566,7 @@ export default function AdminDashboard() {
                       <div>
                         <h3 className="text-xl font-serif">Platform iCal links</h3>
                         <p className="text-sm text-neutral-400">
-                          Save Airbnb, Google Calendar, and MakeMyTrip export links. We pull them automatically about every 10 minutes.
+                          Save your Airbnb and MakeMyTrip calendar links. We pull them automatically about every 10 minutes.
                         </p>
                       </div>
                     </div>
@@ -590,8 +593,6 @@ export default function AdminDashboard() {
                     {[
                       { key: "airbnb1" as const, label: "Airbnb · Villa 1", villa: VILLA_1, source: "airbnb", placeholder: "https://www.airbnb.com/calendar/ical/..." },
                       { key: "airbnb2" as const, label: "Airbnb · Villa 2", villa: VILLA_2, source: "airbnb", placeholder: "https://www.airbnb.com/calendar/ical/..." },
-                      { key: "gcal1" as const, label: "Google Calendar · Villa 1", villa: VILLA_1, source: "gcal", placeholder: "https://calendar.google.com/calendar/ical/..." },
-                      { key: "gcal2" as const, label: "Google Calendar · Villa 2", villa: VILLA_2, source: "gcal", placeholder: "https://calendar.google.com/calendar/ical/..." },
                       { key: "mmt1" as const, label: "MakeMyTrip · Villa 1", villa: VILLA_1, source: "makemytrip", placeholder: "https://...goibibo.com/.../downloadCalendar/..." },
                       { key: "mmt2" as const, label: "MakeMyTrip · Villa 2", villa: VILLA_2, source: "makemytrip", placeholder: "https://...goibibo.com/.../downloadCalendar/..." },
                     ].map((field) => {
@@ -604,9 +605,10 @@ export default function AdminDashboard() {
                           <input
                             type="url"
                             value={feedUrls[field.key]}
-                            onChange={(e) =>
-                              setFeedUrls((prev) => ({ ...prev, [field.key]: e.target.value }))
-                            }
+                            onChange={(e) => {
+                              feedsDirty.current = true;
+                              setFeedUrls((prev) => ({ ...prev, [field.key]: e.target.value }));
+                            }}
                             placeholder={field.placeholder}
                             className="w-full bg-white border border-neutral-200 px-3 py-2 text-sm rounded font-mono"
                           />
@@ -623,9 +625,6 @@ export default function AdminDashboard() {
                   <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900 space-y-2">
                     <p>
                       <strong>Airbnb:</strong> Listing → Pricing &amp; availability → Calendar sync → Export calendar.
-                    </p>
-                    <p>
-                      <strong>Google Calendar:</strong> Calendar settings → Integrate calendar → Secret address in iCal format.
                     </p>
                     <p>
                       <strong>MakeMyTrip:</strong> Paste the Goibibo/MMT downloadCalendar export URL for each property.

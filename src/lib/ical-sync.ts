@@ -3,7 +3,7 @@ import { ensureSchema, newId } from '@/lib/bookings';
 import { upsertExternalBooking } from '@/lib/booking-service';
 import { AIRBNB_ICAL_URLS, VILLA_IDS } from '@/lib/ical-config';
 
-export type CalendarSource = 'airbnb' | 'gcal' | 'makemytrip';
+export type CalendarSource = 'airbnb' | 'makemytrip';
 
 export type CalendarFeed = {
   id: string;
@@ -34,12 +34,10 @@ export async function ensureCalendarFeedSchema() {
     )
   `);
 
-  // Seed known Airbnb feeds if missing. GCal and MakeMyTrip stay empty until saved in admin.
+  // Seed known Airbnb feeds if missing. MakeMyTrip stays empty until saved in admin.
   const seeds: Array<{ villa_id: string; source: CalendarSource; ical_url: string }> = [
     { villa_id: VILLA_IDS[1], source: 'airbnb', ical_url: AIRBNB_ICAL_URLS.villa1 },
     { villa_id: VILLA_IDS[2], source: 'airbnb', ical_url: AIRBNB_ICAL_URLS.villa2 },
-    { villa_id: VILLA_IDS[1], source: 'gcal', ical_url: '' },
-    { villa_id: VILLA_IDS[2], source: 'gcal', ical_url: '' },
     { villa_id: VILLA_IDS[1], source: 'makemytrip', ical_url: '' },
     { villa_id: VILLA_IDS[2], source: 'makemytrip', ical_url: '' },
   ];
@@ -69,6 +67,7 @@ export async function listCalendarFeeds(): Promise<CalendarFeed[]> {
   const { rows } = await query<CalendarFeed>(
     `SELECT id, villa_id, source, ical_url, last_synced_at, last_sync_status, last_imported
      FROM calendar_feeds
+     WHERE source IN ('airbnb', 'makemytrip')
      ORDER BY source ASC, villa_id ASC`
   );
   return rows;
@@ -138,8 +137,7 @@ export async function syncFeed(feed: CalendarFeed) {
   try {
     const events = await fetchICalFeed(feed.ical_url.trim());
     let imported = 0;
-    const label =
-      feed.source === 'airbnb' ? 'Airbnb' : feed.source === 'gcal' ? 'Google Calendar' : 'MakeMyTrip';
+    const label = feed.source === 'airbnb' ? 'Airbnb' : 'MakeMyTrip';
     for (const event of events) {
       const result = await upsertExternalBooking({
         villa_id: feed.villa_id,
