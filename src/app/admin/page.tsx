@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { 
   CalendarCheck, 
+  CalendarDays, 
   MessageSquare, 
   User, 
   Phone, 
@@ -22,6 +23,7 @@ import { format, formatDistanceToNowStrict, isAfter } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import AdminPwaControls from "@/components/AdminPwaControls";
+import AdminCalendar from "@/components/AdminCalendar";
 
 function statusBadgeClass(status: string) {
   if (status === "confirmed" || status === "paid") return "bg-green-50 text-green-600";
@@ -32,7 +34,7 @@ function statusBadgeClass(status: string) {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"bookings" | "contacts" | "sync">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "calendar" | "contacts" | "sync">("bookings");
   const [bookings, setBookings] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -165,6 +167,14 @@ export default function AdminDashboard() {
     }
   };
 
+  const cancelWithConfirm = (booking: { id: string; guest_name: string; payment_status: string; check_in: string; check_out: string }) => {
+    const wasConfirmed = booking.payment_status === "confirmed" || booking.payment_status === "paid";
+    const message = wasConfirmed
+      ? `Cancel the confirmed booking for ${booking.guest_name} (${String(booking.check_in).slice(0, 10)} to ${String(booking.check_out).slice(0, 10)})?\n\nThe dates will be released and the guest will get a cancellation email.`
+      : `Cancel the request from ${booking.guest_name}? The dates will be released.`;
+    if (window.confirm(message)) updateBookingStatus(booking.id, "cancel");
+  };
+
   const filteredBookings = bookings.filter(b => 
     b.guest_name.toLowerCase().includes(search.toLowerCase()) ||
     b.guest_email.toLowerCase().includes(search.toLowerCase()) ||
@@ -242,6 +252,7 @@ export default function AdminDashboard() {
 
   const navItems = [
     { id: "bookings" as const, label: "Bookings", icon: CalendarCheck },
+    { id: "calendar" as const, label: "Calendar", icon: CalendarDays },
     { id: "contacts" as const, label: "Leads", icon: MessageSquare },
     { id: "sync" as const, label: "Sync", icon: Link2 },
   ];
@@ -308,7 +319,7 @@ export default function AdminDashboard() {
                 }`}
               >
                 <item.icon size={18} />
-                {item.id === "contacts" ? "Contact Leads" : item.id === "sync" ? "Calendar Sync" : "Bookings"}
+                {item.id === "contacts" ? "Contact Leads" : item.id === "sync" ? "Calendar Sync" : item.id === "calendar" ? "Calendar" : "Bookings"}
               </button>
             ))}
           </nav>
@@ -389,7 +400,14 @@ export default function AdminDashboard() {
             </div>
           ) : (
             <>
-              {activeTab === "bookings" ? (
+              {activeTab === "calendar" ? (
+                <AdminCalendar
+                  bookings={bookings}
+                  villas={villas}
+                  updatingId={updatingId}
+                  onCancel={cancelWithConfirm}
+                />
+              ) : activeTab === "bookings" ? (
                 <div className="grid gap-6">
                   {filteredBookings.length === 0 ? (
                     <div className="bg-white border border-dashed border-neutral-300 rounded-xl p-10 md:p-20 text-center">
@@ -475,11 +493,23 @@ export default function AdminDashboard() {
                                       Cancel request
                                     </Button>
                                   </div>
+                                ) : (booking.payment_status === 'confirmed' || booking.payment_status === 'paid') ? (
+                                  <div className="flex flex-col gap-2">
+                                    <p className="text-xs text-neutral-400">Dates permanently blocked</p>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      disabled={updatingId === booking.id}
+                                      onClick={() => cancelWithConfirm(booking)}
+                                      className="text-red-600 border-red-200 hover:bg-red-50"
+                                    >
+                                      <XCircle size={14} className="mr-2" />
+                                      Cancel booking
+                                    </Button>
+                                  </div>
                                 ) : (
                                   <p className="text-xs text-neutral-400">
-                                    {booking.payment_status === 'confirmed' || booking.payment_status === 'paid'
-                                      ? 'Dates permanently blocked'
-                                      : booking.payment_status === 'cancelled'
+                                    {booking.payment_status === 'cancelled'
                                         ? 'Dates released'
                                         : 'External calendar block'}
                                   </p>
