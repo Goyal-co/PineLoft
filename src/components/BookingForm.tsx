@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, Loader2, CheckCircle2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
@@ -57,10 +57,17 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   }, []);
 
   // Fetch actively blocked dates (confirmed + non-expired holds + external)
-  useEffect(() => {
-    const fetchBookedDates = async () => {
+  const loadingRef = useRef(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // fresh=true asks the server to re-sync Airbnb / MakeMyTrip first (it skips that if synced < 1 min ago).
+  const fetchBookedDates = useCallback(async (fresh = false) => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    if (fresh) setIsRefreshing(true);
+    {
       try {
-        const res = await fetch(`/api/bookings/booked-dates?villa_id=${villaId}`);
+        const res = await fetch(`/api/bookings/booked-dates?villa_id=${villaId}${fresh ? "&fresh=1" : ""}`, { cache: "no-store" });
         const json = await res.json();
         const ranges: BookedRange[] = json.ranges || [];
         const allBookedDates: string[] = [];
@@ -77,10 +84,20 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
         setBookedDates(allBookedDates);
       } catch (error) {
         console.error('Failed to load booked dates', error);
+      } finally {
+        loadingRef.current = false;
+        setIsRefreshing(false);
       }
-    };
-    fetchBookedDates();
+    }
   }, [villaId]);
+
+  useEffect(() => {
+    // Show what we have straight away, then pull the latest from Airbnb / MakeMyTrip,
+    // and keep refreshing every minute while the page stays open.
+    fetchBookedDates(false).then(() => fetchBookedDates(true));
+    const timer = setInterval(() => fetchBookedDates(true), 60 * 1000);
+    return () => clearInterval(timer);
+  }, [fetchBookedDates]);
 
   useEffect(() => {
     if (checkIn && checkOut) {
@@ -375,6 +392,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               onClick={() => {
                 setShowCheckInCalendar(!showCheckInCalendar);
                 setShowCheckOutCalendar(false);
+                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
                 setCurrentMonth(checkIn ? parseISO(checkIn) : new Date());
               }}
               className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
@@ -392,6 +410,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               onClick={() => {
                 setShowCheckOutCalendar(!showCheckOutCalendar);
                 setShowCheckInCalendar(false);
+                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
                 setCurrentMonth(checkOut ? parseISO(checkOut) : (checkIn ? parseISO(checkIn) : new Date()));
               }}
               className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
@@ -402,9 +421,9 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
           </div>
         </div>
 
-        {bookedDates.length > 0 && (
+        {(bookedDates.length > 0 || isRefreshing) && (
           <p className="text-[10px] text-muted-foreground italic">
-            Dates marked in red are unavailable
+            {isRefreshing ? "Updating availability…" : "Dates marked in red are unavailable"}
           </p>
         )}
 

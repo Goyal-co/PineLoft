@@ -119,7 +119,7 @@ export default function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ force: false }),
       }).catch(() => {});
-    }, 10 * 60 * 1000);
+    }, 2 * 60 * 1000);
     return () => clearInterval(id);
   }, [auth]);
 

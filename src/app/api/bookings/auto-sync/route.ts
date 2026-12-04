@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
       villa1: getExportUrl(1, baseUrl),
       villa2: getExportUrl(2, baseUrl),
     },
-    auto_sync_minutes: 10,
-    note: 'POST this endpoint to sync all saved Airbnb + MakeMyTrip iCal feeds into blocked dates. Availability checks also auto-sync about every 10 minutes.',
+    auto_sync_minutes: 1,
+    note: 'POST this endpoint to sync all saved Airbnb + MakeMyTrip iCal feeds into blocked dates. Opening the calendar, checking availability and requesting a booking also re-sync when the last sync is over a minute old.',
   });
 }
 

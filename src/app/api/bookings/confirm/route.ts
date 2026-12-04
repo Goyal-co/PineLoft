@@ -8,6 +8,7 @@ import { sendBookingRequestEmails } from '@/lib/email';
 import { notifyAdmins } from '@/lib/push';
 import { VILLA_IDS } from '@/lib/ical-config';
 import { getVillaPricing } from '@/lib/site-settings';
+import { syncWithin } from '@/lib/ical-sync';
 import { computeStay } from '@/lib/pricing-calc';
 
 function villaName(villaId: string) {
@@ -30,6 +31,10 @@ export async function POST(req: NextRequest) {
     ) {
       return NextResponse.json({ error: 'Missing booking data' }, { status: 400 });
     }
+
+    // Make sure a booking just made on Airbnb / MakeMyTrip is known before we accept these dates.
+    const pendingSync = await syncWithin(7000, 10_000);
+    after(() => pendingSync);
 
     const overlaps = await findOverlappingActiveBookings(
       bookingData.villa_id,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { after } from 'next/server';
 import { findOverlappingActiveBookings } from '@/lib/booking-service';
-import { maybeAutoSync } from '@/lib/ical-sync';
+import { syncWithin } from '@/lib/ical-sync';
 import { resolveVillaId } from '@/lib/ical-config';
 
 export async function GET(req: NextRequest) {
@@ -15,9 +15,10 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Pull the latest Airbnb / MakeMyTrip blocks before answering (only if the last sync is over a minute old).
+    const pending = await syncWithin(7000, 10_000);
+    after(() => pending);
     const overlaps = await findOverlappingActiveBookings(resolveVillaId(rawVilla), check_in, check_out);
-    // Keep external calendars fresh in the background (never blocks the guest).
-    after(() => maybeAutoSync().catch((error) => console.error('Auto sync failed', error)));
     return NextResponse.json(
       { available: overlaps.length === 0 },
       { headers: { 'Cache-Control': 'no-store' } }

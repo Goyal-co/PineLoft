@@ -1,5 +1,6 @@
 import { query } from '@/lib/db';
 import { ensureSchema, newId } from '@/lib/bookings';
+import { ensureSettingsSchema } from '@/lib/site-settings';
 import { releaseMissingExternalBookings, upsertExternalBooking } from '@/lib/booking-service';
 import { AIRBNB_ICAL_URLS, VILLA_IDS } from '@/lib/ical-config';
 
@@ -15,7 +16,9 @@ export type CalendarFeed = {
   last_imported: number | null;
 };
 
-const SYNC_COOLDOWN_MS = 10 * 60 * 1000; // auto-sync at most every 10 minutes
+// Visitors trigger a re-sync whenever the last one is older than this, so Airbnb / MakeMyTrip
+// changes show up within about a minute while still not hammering the platforms.
+export const SYNC_COOLDOWN_MS = 60 * 1000;
 let lastAutoSyncAt = 0;
 let syncInFlight: Promise<unknown> | null = null;
 
@@ -124,6 +127,8 @@ export async function fetchICalFeed(
   const response = await fetch(icalUrl, {
     headers: { 'User-Agent': 'ThePineLoft/1.0' },
     cache: 'no-store',
+    // A slow platform must not hold up the calendar for everyone else.
+    signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) {
     // Platforms explain the problem in the body (e.g. MakeMyTrip: "No such room calendar exists").
@@ -234,6 +239,7 @@ export async function syncAllFeeds() {
   const feeds = await listCalendarFeeds();
   const results = await Promise.all(feeds.map((feed) => syncFeed(feed)));
   lastAutoSyncAt = Date.now();
+  await markSyncClaim().catch(() => undefined);
   return {
     success: true,
     message: 'Calendar feeds synced',
@@ -242,20 +248,44 @@ export async function syncAllFeeds() {
   };
 }
 
+const CLAIM_KEY = 'calendar_sync_claim';
+
+async function markSyncClaim() {
+  await ensureSettingsSchema();
+  await query(
+    `INSERT INTO site_settings (key, value) VALUES ($1, $2)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [CLAIM_KEY, new Date().toISOString()]
+  );
+}
+
+/**
+ * Atomically claim the right to sync. Serverless instances share the claim through the database,
+ * so a burst of visitors triggers one sync per cooldown instead of one per instance.
+ */
+async function claimSync(maxAgeMs: number): Promise<boolean> {
+  await ensureSettingsSchema();
+  await query(
+    `INSERT INTO site_settings (key, value) VALUES ($1, '1970-01-01T00:00:00.000Z') ON CONFLICT (key) DO NOTHING`,
+    [CLAIM_KEY]
+  );
+  const now = Date.now();
+  const result = await query(
+    `UPDATE site_settings SET value = $1 WHERE key = $2 AND value <= $3`,
+    [new Date(now).toISOString(), CLAIM_KEY, new Date(now - maxAgeMs).toISOString()]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
 /** Throttled sync used by availability/calendar endpoints. */
-export async function maybeAutoSync(force = false) {
-  if (!force && Date.now() - lastAutoSyncAt < SYNC_COOLDOWN_MS) {
-    return { skipped: true, reason: 'cooldown' as const };
-  }
+export async function maybeAutoSync(force = false, maxAgeMs = SYNC_COOLDOWN_MS) {
+  if (syncInFlight) return syncInFlight;
   if (!force) {
-    // Serverless instances restart often; the last sync time is shared through the database.
-    await ensureCalendarFeedSchema();
-    const { rows } = await query<{ last: string | null }>(
-      `SELECT max(last_synced_at) AS last FROM calendar_feeds WHERE ical_url <> ''`
-    );
-    const last = rows[0]?.last ? new Date(rows[0].last).getTime() : 0;
-    if (last && Date.now() - last < SYNC_COOLDOWN_MS) {
-      lastAutoSyncAt = last;
+    if (Date.now() - lastAutoSyncAt < maxAgeMs) {
+      return { skipped: true, reason: 'cooldown' as const };
+    }
+    if (!(await claimSync(maxAgeMs))) {
+      lastAutoSyncAt = Date.now();
       return { skipped: true, reason: 'cooldown' as const };
     }
   }
@@ -269,4 +299,17 @@ export async function maybeAutoSync(force = false) {
       syncInFlight = null;
     });
   return syncInFlight;
+}
+
+/**
+ * Refresh from Airbnb / MakeMyTrip if the last sync is older than a minute, and wait for it
+ * (up to `timeoutMs`) so the caller reads fresh data. Returns the still-running work so the
+ * route can keep it alive with `after()` when the wait times out.
+ */
+export async function syncWithin(timeoutMs: number, maxAgeMs = SYNC_COOLDOWN_MS): Promise<unknown> {
+  const work = maybeAutoSync(false, maxAgeMs).catch((error) => {
+    console.error('Auto sync failed', error);
+  });
+  await Promise.race([work, new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
+  return work;
 }

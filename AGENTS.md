@@ -45,6 +45,6 @@ The Pine Loft is a premium vacation rental project featuring two luxury villas i
 ## Calendar Sync (Airbnb/MakeMyTrip)
 - **Export URLs to paste into the platforms (no query string, `.ics`):** `/calendar/mmt-villa-1.ics`, `/calendar/mmt-villa-2.ics`, `/calendar/airbnb-villa-1.ics`, `/calendar/airbnb-villa-2.ics`. Each leaves out that platform's own imported blocks so they never echo back; guest names are never published.
 - Save 4 export links in Admin → Calendar Sync: Airbnb Villa 1/2 + MakeMyTrip Villa 1/2.
-- **Auto-import:** `/api/bookings/auto-sync` (also runs ~every 10 minutes on availability/booked-dates + while admin is open).
+- **Auto-import:** `/api/bookings/auto-sync`. Opening the date picker calls `booked-dates?fresh=1`, which syncs all Airbnb and MakeMyTrip feeds first (skipped only if a sync finished under 5 seconds ago); the open booking page re-checks every minute. Booking requests and availability checks sync if the last sync is over 10 seconds old. The admin page syncs every 2 minutes. There is no cron job; syncing is driven by visitors.
 - **Your export URLs** (paste into Airbnb/MMT Import Calendar): `/api/bookings/ical?villa_id=1` or `?villa_id=2`
 - Feeds stored in `calendar_feeds` table; defaults seed Airbnb URLs from `src/lib/ical-config.ts`.
