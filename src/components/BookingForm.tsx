@@ -4,6 +4,9 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, Loader2, CheckCircle2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
+import { useSiteSettings } from "@/lib/use-site-settings";
+import { computeStay, lowestRate } from "@/lib/pricing-calc";
+import { whatsappUrl } from "@/lib/phone";
 import { format, differenceInDays, eachDayOfInterval, parseISO, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay, isBefore, isAfter, addDays } from "date-fns";
 
 interface BookingFormProps {
@@ -18,6 +21,8 @@ interface BookedRange {
 }
 
 export default function BookingForm({ villaId, villaName, pricePerNight }: BookingFormProps) {
+  const { pricing, whatsapp } = useSiteSettings();
+  const villaPricing = pricing[villaId];
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(2);
@@ -81,12 +86,17 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     if (checkIn && checkOut) {
       const days = differenceInDays(new Date(checkOut), new Date(checkIn));
       if (days > 0) {
-        setTotalPrice(days * pricePerNight);
+        // Day-wise / weekday / seasonal prices set by the admin; the server re-checks the total.
+        setTotalPrice(villaPricing ? computeStay(villaPricing, checkIn, checkOut).total : days * pricePerNight);
       } else {
         setTotalPrice(0);
       }
     }
-  }, [checkIn, checkOut, pricePerNight]);
+  }, [checkIn, checkOut, pricePerNight, villaPricing]);
+
+  const nightlyFrom = villaPricing ? lowestRate(villaPricing) : pricePerNight;
+  const stay = villaPricing && checkIn && checkOut ? computeStay(villaPricing, checkIn, checkOut) : null;
+  const ratesVary = !!stay && stay.rates.some((r) => r.price !== stay.rates[0].price);
 
   const isDateBooked = (date: Date) => {
     return bookedDates.includes(format(date, 'yyyy-MM-dd'));
@@ -330,8 +340,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
             className="w-full bg-[#25D366] hover:bg-[#25D366]/90 text-white rounded-none flex items-center justify-center gap-2 py-6 uppercase tracking-widest text-[10px] font-bold"
             onClick={() => {
               const message = `Hello! I've just requested a booking for ${villaName} from ${checkIn} to ${checkOut}. Looking forward to your confirmation!`;
-              const encodedMessage = encodeURIComponent(message);
-              window.open(`https://wa.me/919686602879?text=${encodedMessage}`, '_blank');
+              window.open(whatsappUrl(whatsapp, message), '_blank');
             }}
           >
             Notify via WhatsApp
@@ -352,7 +361,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
       <div className="bg-card p-6 lg:p-8 space-y-5 border border-border sticky top-32">
         <div className="pb-4 border-b border-border">
           <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Price per night</p>
-          <p className="text-3xl lg:text-4xl font-serif">₹{pricePerNight.toLocaleString()}<span className="text-base font-light opacity-60">/night</span></p>
+          <p className="text-3xl lg:text-4xl font-serif">₹{nightlyFrom.toLocaleString()}<span className="text-base font-light opacity-60">/night</span></p>
         </div>
 
         <div className="space-y-4">
@@ -444,6 +453,12 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
           <span className="text-sm font-medium">Total Price</span>
           <span className="text-xl font-serif text-accent">₹{totalPrice.toLocaleString()}</span>
         </div>
+      )}
+      {totalPrice > 0 && stay && (
+        <p className="text-[10px] text-muted-foreground -mt-2">
+          {stay.nights} night{stay.nights > 1 ? "s" : ""}
+          {ratesVary ? ` · average ₹${stay.average.toLocaleString()}/night (rates vary by date)` : ` × ₹${stay.average.toLocaleString()}`}
+        </p>
       )}
 
       <Button 

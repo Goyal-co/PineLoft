@@ -109,32 +109,59 @@ export async function saveCalendarFeeds(
   return listCalendarFeeds();
 }
 
+function unescapeIcalText(value: string) {
+  return value
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\')
+    .trim();
+}
+
 export async function fetchICalFeed(
   icalUrl: string
-): Promise<Array<{ start: string; end: string; summary: string }>> {
+): Promise<Array<{ start: string; end: string; summary: string; description: string }>> {
   const response = await fetch(icalUrl, {
     headers: { 'User-Agent': 'ThePineLoft/1.0' },
     cache: 'no-store',
   });
-  if (!response.ok) throw new Error(`Failed to fetch iCal (${response.status})`);
+  if (!response.ok) {
+    // Platforms explain the problem in the body (e.g. MakeMyTrip: "No such room calendar exists").
+    let detail = '';
+    try {
+      const body = await response.text();
+      try {
+        const json = JSON.parse(body);
+        detail = json?.error?.displayMessage || json?.error?.errorMessage || json?.message || '';
+      } catch {
+        detail = body.slice(0, 120);
+      }
+    } catch {
+      /* ignore */
+    }
+    throw new Error(`Failed to fetch iCal (${response.status})${detail ? `: ${detail}` : ''}`);
+  }
 
   const icalText = await response.text();
   if (!icalText.includes('BEGIN:VCALENDAR')) throw new Error('Invalid iCal format');
 
   const unfolded = icalText.replace(/\r?\n[ \t]/g, '');
-  const events: Array<{ start: string; end: string; summary: string }> = [];
+  const events: Array<{ start: string; end: string; summary: string; description: string }> = [];
   const eventBlocks = unfolded.split('BEGIN:VEVENT');
 
   for (let i = 1; i < eventBlocks.length; i++) {
     const block = eventBlocks[i];
     const dtstart = block.match(/DTSTART[^:]*:(\d{8})/)?.[1];
     const dtend = block.match(/DTEND[^:]*:(\d{8})/)?.[1];
-    const summary = block.match(/SUMMARY:(.+)/)?.[1]?.trim() || 'Reserved';
+    const summary = unescapeIcalText(block.match(/^SUMMARY[^:\r\n]*:(.+)$/m)?.[1] || '') || 'Reserved';
+    // Guest details (reservation link, phone digits, guest name...) when the platform publishes them.
+    const description = unescapeIcalText(block.match(/^DESCRIPTION[^:\r\n]*:(.*)$/m)?.[1] || '');
     if (dtstart && dtend) {
       events.push({
         start: `${dtstart.slice(0, 4)}-${dtstart.slice(4, 6)}-${dtstart.slice(6, 8)}`,
         end: `${dtend.slice(0, 4)}-${dtend.slice(4, 6)}-${dtend.slice(6, 8)}`,
         summary,
+        description,
       });
     }
   }
@@ -157,6 +184,7 @@ export async function syncFeed(feed: CalendarFeed) {
         check_out: event.end,
         guest_name: `${label}: ${event.summary}`,
         source: label,
+        details: event.description,
       });
       if (result.inserted) imported += 1;
     }

@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { listActiveBookingsForIcal } from '@/lib/booking-service';
 
 export type IcalBooking = {
@@ -9,21 +8,38 @@ export type IcalBooking = {
   payment_status: string;
 };
 
-/** Build live export feed: pending holds + confirmed + external. Cancelled are excluded. */
-export async function buildVillaIcal(villaId: string, villaLabel?: string) {
-  const bookings = await listActiveBookingsForIcal(villaId);
+/** Which platform is importing the feed: its own imported blocks are left out so they never echo back. */
+export type IcalAudience = 'airbnb' | 'mmt' | undefined;
+
+const AUDIENCE_PREFIX: Record<'airbnb' | 'mmt', string> = {
+  airbnb: 'Airbnb:',
+  mmt: 'MakeMyTrip:',
+};
+
+/** Build live export feed: pending holds + confirmed + other platforms' blocks. Cancelled are excluded. */
+export async function buildVillaIcal(villaId: string, villaLabel?: string, audience?: IcalAudience) {
+  let bookings = await listActiveBookingsForIcal(villaId);
+  if (audience) {
+    const prefix = AUDIENCE_PREFIX[audience];
+    bookings = bookings.filter((b) => !b.guest_name.startsWith(prefix));
+  }
   return generateICalContent(bookings, villaLabel || villaId);
 }
 
+function icalTimestamp(date = new Date()) {
+  // 20261204T131430Z (always UTC)
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
 export function generateICalContent(bookings: IcalBooking[], villaLabel: string): string {
-  const timestamp = format(new Date(), "yyyyMMdd'T'HHmmss'Z'");
+  const timestamp = icalTimestamp();
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//The Pine Loft//Booking Calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:Pine Loft ${villaLabel}`,
+    `X-WR-CALNAME:Pine Loft ${escapeText(villaLabel)}`,
     'X-WR-TIMEZONE:Asia/Kolkata',
   ];
 
@@ -33,30 +49,28 @@ export function generateICalContent(bookings: IcalBooking[], villaLabel: string)
     const uid = `pineloft-${booking.id}@thepineloft.com`;
     const dtstart = booking.check_in.replace(/-/g, '');
     const dtend = booking.check_out.replace(/-/g, '');
-    const summary = isHold
-      ? `Hold (2h) - ${booking.guest_name}`
-      : `Reserved - ${booking.guest_name}`;
-    // Both block inventory on Airbnb/MMT; SEQUENCE bumps on confirm so importers refresh
+    // Sequence bumps on confirm so importers refresh. Guest names are never published.
     const sequence = isHold ? 0 : booking.payment_status === 'external' ? 1 : 2;
-    const status = isHold ? 'TENTATIVE' : 'CONFIRMED';
 
     lines.push(
       'BEGIN:VEVENT',
       `UID:${uid}`,
       `DTSTAMP:${timestamp}`,
+      `CREATED:${timestamp}`,
       `LAST-MODIFIED:${timestamp}`,
       `SEQUENCE:${sequence}`,
       `DTSTART;VALUE=DATE:${dtstart}`,
       `DTEND;VALUE=DATE:${dtend}`,
-      `SUMMARY:${escapeText(summary)}`,
-      `STATUS:${status}`,
+      'SUMMARY:Reserved',
+      'STATUS:CONFIRMED',
       'TRANSP:OPAQUE',
       'END:VEVENT'
     );
   }
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  // RFC 5545: CRLF line endings, including after the last line.
+  return lines.join('\r\n') + '\r\n';
 }
 
 function escapeText(value: string) {

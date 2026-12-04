@@ -7,6 +7,8 @@ import {
 import { sendBookingRequestEmails } from '@/lib/email';
 import { notifyAdmins } from '@/lib/push';
 import { VILLA_IDS } from '@/lib/ical-config';
+import { getVillaPricing } from '@/lib/site-settings';
+import { computeStay } from '@/lib/pricing-calc';
 
 function villaName(villaId: string) {
   if (villaId === VILLA_IDS[1]) return 'Villa 1';
@@ -42,6 +44,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The price is always worked out on the server from the admin's pricing, never trusted from the browser.
+    const pricing = await getVillaPricing(bookingData.villa_id);
+    const quote = pricing ? computeStay(pricing, bookingData.check_in, bookingData.check_out) : null;
+    if (quote && quote.nights < 1) {
+      return NextResponse.json({ error: 'Check-out must be after check-in' }, { status: 400 });
+    }
+    const totalPrice = quote ? quote.total : Number(bookingData.total_price) || 0;
+
     const expires = holdExpiresAt();
     const booking = await queryBookingInsert({
       villa_id: bookingData.villa_id,
@@ -50,7 +60,7 @@ export async function POST(req: NextRequest) {
       guest_name: bookingData.guest_name,
       guest_email: bookingData.guest_email,
       guest_phone: bookingData.guest_phone,
-      total_price: Number(bookingData.total_price) || 0,
+      total_price: totalPrice,
       hold_expires_at: expires,
     });
 

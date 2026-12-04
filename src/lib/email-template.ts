@@ -1,4 +1,5 @@
 import { HOLD_HOURS } from '@/lib/bookings';
+import { DEFAULT_WHATSAPP, formatWhatsapp, whatsappUrl } from '@/lib/phone';
 
 export type BookingMailPayload = {
   id?: string;
@@ -11,6 +12,8 @@ export type BookingMailPayload = {
   totalPrice: number;
   holdExpiresAt?: string | Date | null;
   siteUrl?: string;
+  /** Digits with country code, set by the admin (Settings). */
+  whatsappNumber?: string;
 };
 
 export type MailKind = 'hold-admin' | 'hold-guest' | 'confirmed-admin' | 'confirmed-guest' | 'cancelled-admin' | 'cancelled-guest';
@@ -123,7 +126,14 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
   const logo = asset(base, '/logo.png');
   const photo = asset(base, VILLA_IMAGES[booking.villaName] || VILLA_IMAGES['Villa 1']);
   const isAdmin = kind.endsWith('admin');
-  const ctaHref = isAdmin ? `${base}/admin` : 'https://wa.me/919686602879';
+  const whatsapp = booking.whatsappNumber || DEFAULT_WHATSAPP;
+  const whatsappLabel = formatWhatsapp(whatsapp);
+  const nights = Math.max(
+    0,
+    Math.round((new Date(`${booking.checkOut.slice(0, 10)}T00:00:00Z`).getTime() - new Date(`${booking.checkIn.slice(0, 10)}T00:00:00Z`).getTime()) / 86400000)
+  );
+  const average = nights > 0 && booking.totalPrice > 0 ? Math.round(booking.totalPrice / nights) : 0;
+  const ctaHref = isAdmin ? `${base}/admin` : whatsappUrl(whatsapp);
   const ctaLabel = isAdmin ? 'Open admin' : 'WhatsApp us';
   const eyebrowColor = kind.startsWith('cancelled') ? '#8a7b68' : '#2d503e';
 
@@ -131,9 +141,11 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     row('Villa', esc(booking.villaName)),
     row('Arrival', esc(prettyDate(booking.checkIn))),
     row('Departure', esc(prettyDate(booking.checkOut))),
+    nights > 0 ? row('Nights', String(nights)) : '',
     row('Guest', esc(booking.guestName)),
-    isAdmin ? row('Email', esc(booking.guestEmail)) : '',
+    isAdmin ? row('Email', esc(booking.guestEmail || '—')) : '',
     isAdmin ? row('Phone', esc(booking.guestPhone)) : '',
+    average ? row('Average rate', esc(`${money(average)} / night`)) : '',
     row('Total', esc(money(booking.totalPrice))),
     kind.startsWith('hold') ? row('Held until', esc(holdText(booking))) : '',
     booking.id && isAdmin ? row('Reference', esc(booking.id)) : '',
@@ -166,7 +178,7 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
           <a href="${ctaHref}" style="display:inline-block;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;padding:14px 22px;">${ctaLabel}</a>
         </td></tr>
         <tr><td style="background:#efe8dc;padding:22px 32px;">
-          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">Devanahalli, Bengaluru<br/>WhatsApp +91 96866 02879<br/>thepineloftblr@gmail.com</p>
+          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">Devanahalli, Bengaluru<br/>WhatsApp ${esc(whatsappLabel)}<br/>thepineloftblr@gmail.com</p>
         </td></tr>
       </table>
     </td></tr>
@@ -184,16 +196,18 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     `Villa: ${booking.villaName}`,
     `Arrival: ${prettyDate(booking.checkIn)}`,
     `Departure: ${prettyDate(booking.checkOut)}`,
+    nights > 0 ? `Nights: ${nights}` : '',
     `Guest: ${booking.guestName}`,
-    isAdmin ? `Email: ${booking.guestEmail}` : '',
+    isAdmin ? `Email: ${booking.guestEmail || '—'}` : '',
     isAdmin ? `Phone: ${booking.guestPhone}` : '',
+    average ? `Average rate: ${money(average)} / night` : '',
     `Total: ${money(booking.totalPrice)}`,
     kind.startsWith('hold') ? `Held until: ${holdText(booking)}` : '',
     booking.id && isAdmin ? `Reference: ${booking.id}` : '',
     '',
     copy.note(booking),
     '',
-    isAdmin ? `Admin: ${base}/admin` : 'WhatsApp: +91 96866 02879',
+    isAdmin ? `Admin: ${base}/admin` : `WhatsApp: ${whatsappLabel}`,
   ].filter(Boolean).join('\n');
 
   return { subject: copy.subject(booking), html, text };

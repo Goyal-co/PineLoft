@@ -5,6 +5,7 @@ import {
   CalendarCheck, 
   CalendarDays, 
   Plus, 
+  Settings, 
   MessageSquare, 
   User, 
   Phone, 
@@ -26,6 +27,8 @@ import { toast } from "sonner";
 import AdminPwaControls from "@/components/AdminPwaControls";
 import AdminCalendar from "@/components/AdminCalendar";
 import AdminManualBooking from "@/components/AdminManualBooking";
+import AdminSettings from "@/components/AdminSettings";
+import ExternalBookingDetails from "@/components/ExternalBookingDetails";
 
 function statusBadgeClass(status: string) {
   if (status === "confirmed" || status === "paid") return "bg-green-50 text-green-600";
@@ -36,7 +39,7 @@ function statusBadgeClass(status: string) {
 }
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"bookings" | "calendar" | "contacts" | "sync">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "calendar" | "contacts" | "sync" | "settings">("bookings");
   const [bookings, setBookings] = useState<any[]>([]);
   const [contacts, setContacts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -181,7 +184,8 @@ export default function AdminDashboard() {
   const filteredBookings = bookings.filter(b => 
     b.guest_name.toLowerCase().includes(search.toLowerCase()) ||
     b.guest_email.toLowerCase().includes(search.toLowerCase()) ||
-    b.guest_phone.toLowerCase().includes(search.toLowerCase())
+    b.guest_phone.toLowerCase().includes(search.toLowerCase()) ||
+    String(b.external_details || "").toLowerCase().includes(search.toLowerCase())
   );
 
   const filteredContacts = contacts.filter(c => 
@@ -245,9 +249,9 @@ export default function AdminDashboard() {
     }
   };
 
-  const getExportUrl = (villaId: string) => {
+  const getExportUrl = (name: string) => {
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    return `${baseUrl}/api/bookings/ical?villa_id=${villaId}`;
+    return `${baseUrl}/calendar/${name}.ics`;
   };
 
   const feedStatus = (villaId: string, source: string) =>
@@ -258,6 +262,7 @@ export default function AdminDashboard() {
     { id: "calendar" as const, label: "Calendar", icon: CalendarDays },
     { id: "contacts" as const, label: "Leads", icon: MessageSquare },
     { id: "sync" as const, label: "Sync", icon: Link2 },
+    { id: "settings" as const, label: "Settings", icon: Settings },
   ];
 
   if (auth !== "in") {
@@ -322,7 +327,7 @@ export default function AdminDashboard() {
                 }`}
               >
                 <item.icon size={18} />
-                {item.id === "contacts" ? "Contact Leads" : item.id === "sync" ? "Calendar Sync" : item.id === "calendar" ? "Calendar" : "Bookings"}
+                {item.id === "contacts" ? "Contact Leads" : item.id === "sync" ? "Calendar Sync" : item.id === "calendar" ? "Calendar" : item.id === "settings" ? "Prices & WhatsApp" : "Bookings"}
               </button>
             ))}
           </nav>
@@ -447,25 +452,33 @@ export default function AdminDashboard() {
                                 </div>
                                 <span className="text-[10px] text-neutral-400 font-medium">ID: {booking.id.slice(0, 8)}</span>
                               </div>
-                              <p className="text-lg font-serif text-accent shrink-0">₹{Number(booking.total_price).toLocaleString()}</p>
+                              {booking.payment_status !== "external" && (
+                                <p className="text-lg font-serif text-accent shrink-0">₹{Number(booking.total_price).toLocaleString()}</p>
+                              )}
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
                               <div className="space-y-4">
                                 <p className="text-[10px] uppercase tracking-widest text-neutral-400 font-bold">Guest Info</p>
                                 <div className="space-y-2">
-                                  <div className="flex items-center gap-2 text-sm">
-                                    <User size={14} className="text-neutral-400" />
-                                    {booking.guest_name}
-                                  </div>
-                                  <div className="flex items-center gap-2 text-sm text-neutral-500">
-                                    <Mail size={14} className="text-neutral-400" />
-                                    {booking.guest_email || "No email"}
-                                  </div>
-                                  <div className="flex items-center gap-2 text-sm text-neutral-500">
-                                    <Phone size={14} className="text-neutral-400" />
-                                    {booking.guest_phone}
-                                  </div>
+                                  {booking.payment_status === "external" ? (
+                                    <ExternalBookingDetails guestName={booking.guest_name} details={booking.external_details} />
+                                  ) : (
+                                    <>
+                                      <div className="flex items-center gap-2 text-sm">
+                                        <User size={14} className="text-neutral-400" />
+                                        {booking.guest_name}
+                                      </div>
+                                      <div className="flex items-center gap-2 text-sm text-neutral-500">
+                                        <Mail size={14} className="text-neutral-400" />
+                                        {booking.guest_email || "No email"}
+                                      </div>
+                                      <div className="flex items-center gap-2 text-sm text-neutral-500">
+                                        <Phone size={14} className="text-neutral-400" />
+                                        {booking.guest_phone}
+                                      </div>
+                                    </>
+                                  )}
                                 </div>
                               </div>
 
@@ -608,6 +621,8 @@ export default function AdminDashboard() {
               </>
             )}
             
+            {activeTab === "settings" && <AdminSettings villas={villas} />}
+
             {activeTab === "sync" && (
               <div className="space-y-6 md:space-y-8">
                 <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 md:p-8 shadow-sm">
@@ -678,7 +693,7 @@ export default function AdminDashboard() {
                       <strong>Airbnb:</strong> Listing → Pricing &amp; availability → Calendar sync → Export calendar.
                     </p>
                     <p>
-                      <strong>MakeMyTrip:</strong> Paste the Goibibo/MMT downloadCalendar export URL for each property.
+                      <strong>MakeMyTrip:</strong> Paste the export (downloadCalendar) link MMT gives for each room. If the status below says &ldquo;No such room calendar exists&rdquo;, MMT no longer recognises that link &mdash; copy a fresh one from the MMT extranet. To block MMT from our side, paste our link from &ldquo;Your export URLs&rdquo; below into MMT&apos;s import-calendar field.
                     </p>
                     <p>
                       Auto-sync also runs when guests open villa calendars / check availability (throttled to ~10 minutes).
@@ -699,8 +714,10 @@ export default function AdminDashboard() {
 
                   <div className="space-y-4">
                     {[
-                      { label: "Villa 1 export", id: "1" },
-                      { label: "Villa 2 export", id: "2" },
+                      { label: "MakeMyTrip · Villa 1 — paste in MMT Import calendar", id: "mmt-villa-1" },
+                      { label: "MakeMyTrip · Villa 2 — paste in MMT Import calendar", id: "mmt-villa-2" },
+                      { label: "Airbnb · Villa 1 — paste in Airbnb Import calendar", id: "airbnb-villa-1" },
+                      { label: "Airbnb · Villa 2 — paste in Airbnb Import calendar", id: "airbnb-villa-2" },
                     ].map((item) => (
                       <div key={item.id} className="bg-neutral-50 p-4 rounded-lg">
                         <p className="text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">{item.label}</p>
@@ -743,7 +760,7 @@ export default function AdminDashboard() {
 
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur safe-area-pb">
-        <div className="grid grid-cols-3">
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}>
           {navItems.map((item) => (
             <button
               key={item.id}

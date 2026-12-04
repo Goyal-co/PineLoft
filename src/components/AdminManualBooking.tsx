@@ -156,7 +156,7 @@ export default function AdminManualBooking({
           </div>
 
           <div>
-            <label className={label}>Amount received ₹ (optional)</label>
+            <label className={label}>Total ₹ (blank = villa price from Settings)</label>
             <input
               type="number"
               min="0"

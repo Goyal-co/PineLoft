@@ -1,4 +1,5 @@
 import { renderBookingEmail, type BookingMailPayload, type MailKind } from '@/lib/email-template';
+import { getWhatsappNumber } from '@/lib/site-settings';
 
 function sender() {
   const raw = process.env.EMAIL_FROM?.trim() || '';
@@ -51,7 +52,9 @@ async function sendEmail(input: {
 }
 
 async function deliver(kind: MailKind, booking: BookingMailPayload, to: string, toName?: string, replyTo?: string) {
-  const message = renderBookingEmail(kind, booking);
+  // The WhatsApp number is configured by the admin and shared in every email.
+  const whatsappNumber = booking.whatsappNumber || (await getWhatsappNumber().catch(() => undefined));
+  const message = renderBookingEmail(kind, { ...booking, whatsappNumber });
   await sendEmail({
     to,
     toName,

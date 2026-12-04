@@ -4,15 +4,17 @@
    - Environments: .env
 
  ✓ Starting...
- ✓ Ready in 3.1s
- ○ Compiling /api/bookings/booked-dates ...
- ✓ Compiled /api/bookings/booked-dates in 1038ms (374 modules)
- GET /api/bookings/booked-dates?villa_id=1 200 in 1479ms
- ✓ Compiled /api/admin/login in 274ms (376 modules)
- POST /api/admin/login 200 in 400ms
- GET /api/bookings/booked-dates?villa_id=1 200 in 16ms
- ✓ Compiled /api/bookings/confirm in 468ms (446 modules)
- POST /api/bookings/confirm 200 in 573ms
- ✓ Compiled /api/bookings/[id]/status in 350ms (448 modules)
- POST /api/bookings/fadde3e9-757f-480d-a326-c640327ca768/status 200 in 1122ms
+ ✓ Ready in 2.9s
+ ○ Compiling /api/site-settings ...
+ ✓ Compiled /api/site-settings in 950ms (375 modules)
+ GET /api/site-settings 200 in 1479ms
+ ○ Compiling /api/admin/login ...
+ ✓ Compiled /api/admin/login in 535ms (377 modules)
+ POST /api/admin/login 200 in 715ms
+ ✓ Compiled /api/bookings/auto-sync in 253ms (381 modules)
+ POST /api/bookings/auto-sync 200 in 1174ms
+ ✓ Compiled /api/admin/data in 325ms (383 modules)
+ GET /api/admin/data 200 in 392ms
+ POST /api/bookings/auto-sync 200 in 498ms
+ GET /api/admin/data 200 in 12ms
 [?25h

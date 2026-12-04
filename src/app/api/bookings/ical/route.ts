@@ -12,9 +12,11 @@ export async function GET(req: NextRequest) {
   }
 
   const villaId = resolveVillaId(rawVillaId);
+  const forParam = req.nextUrl.searchParams.get('for');
+  const audience = forParam === 'airbnb' || forParam === 'mmt' ? forParam : undefined;
 
   try {
-    const icalContent = await buildVillaIcal(villaId, `Villa ${rawVillaId}`);
+    const icalContent = await buildVillaIcal(villaId, `Villa ${rawVillaId}`, audience);
 
     return new NextResponse(icalContent, {
       headers: {

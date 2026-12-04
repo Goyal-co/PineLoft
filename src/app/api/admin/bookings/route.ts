@@ -6,6 +6,8 @@ import {
 } from '@/lib/booking-service';
 import { sendBookingConfirmedEmail } from '@/lib/email';
 import { requireAdmin } from '@/lib/admin-auth';
+import { getVillaPricing } from '@/lib/site-settings';
+import { computeStay } from '@/lib/pricing-calc';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
     const guestName = String(body.guest_name || '').trim();
     const guestPhone = String(body.guest_phone || '').trim();
     const guestEmail = String(body.guest_email || '').trim();
-    const totalPrice = Math.max(0, Number(body.total_price) || 0);
+    let totalPrice = Math.max(0, Number(body.total_price) || 0);
 
     if (!villaId || !guestName || !guestPhone) {
       return NextResponse.json({ error: 'Villa, guest name and phone are required' }, { status: 400 });
@@ -44,6 +46,12 @@ export async function POST(req: NextRequest) {
         { error: 'These dates overlap an existing booking, hold or platform block.' },
         { status: 409 }
       );
+    }
+
+    // No amount typed: use the villa's price from Settings for these dates.
+    if (!totalPrice) {
+      const pricing = await getVillaPricing(villaId);
+      if (pricing) totalPrice = computeStay(pricing, checkIn, checkOut).total;
     }
 
     const booking = await createManualBooking({

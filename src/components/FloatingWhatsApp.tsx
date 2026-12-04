@@ -1,7 +1,11 @@
 "use client";
 
+import { useSiteSettings } from "@/lib/use-site-settings";
+
 export default function FloatingWhatsApp() {
-  const waUrl = "https://api.whatsapp.com/send?phone=919686602879";
+  // The number is set by the admin (Admin → Settings).
+  const { whatsapp } = useSiteSettings();
+  const waUrl = `https://api.whatsapp.com/send?phone=${whatsapp}`;
 
   return (
     <a

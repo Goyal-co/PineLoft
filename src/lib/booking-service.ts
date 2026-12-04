@@ -193,23 +193,49 @@ export async function upsertExternalBooking(input: {
   check_out: string;
   guest_name: string;
   source?: string;
+  /** Guest / reservation details from the platform's calendar (description text). */
+  details?: string | null;
 }) {
   await ensureSchema();
-  const existing = await query<{ id: string; payment_status: string; razorpay_payment_id: string | null }>(
-    `SELECT id, payment_status, razorpay_payment_id FROM bookings
+  const sourceKey = `EXTERNAL_${(input.source || 'ICAL').toUpperCase()}_`;
+  const details = input.details?.trim() || null;
+  const existing = await query<{
+    id: string;
+    payment_status: string;
+    razorpay_order_id: string | null;
+    razorpay_payment_id: string | null;
+    external_details: string | null;
+  }>(
+    `SELECT id, payment_status, razorpay_order_id, razorpay_payment_id, external_details FROM bookings
      WHERE villa_id = $1 AND check_in = $2 AND check_out = $3`,
     [input.villa_id, input.check_in, input.check_out]
   );
 
   // Dates are already blocked by an active booking or hold.
-  if (existing.rows.some((row) => row.payment_status !== 'cancelled')) {
+  const active = existing.rows.find((row) => row.payment_status !== 'cancelled');
+  if (active) {
+    // Keep the platform's guest details up to date on the booking we imported earlier.
+    const ownImport =
+      active.payment_status === 'external' &&
+      active.razorpay_payment_id === 'EXTERNAL_SYNC' &&
+      active.razorpay_order_id?.startsWith(sourceKey);
+    if (ownImport && details && details !== active.external_details) {
+      await query(`UPDATE bookings SET external_details = $1, guest_name = $2 WHERE id = $3`, [
+        details,
+        input.guest_name,
+        active.id,
+      ]);
+    }
     return { inserted: false };
   }
 
   // The platform blocked these dates again after an earlier cancellation: re-activate.
   const revivable = existing.rows.find((row) => row.razorpay_payment_id === 'EXTERNAL_SYNC');
   if (revivable) {
-    await query(`UPDATE bookings SET payment_status = 'external' WHERE id = $1`, [revivable.id]);
+    await query(
+      `UPDATE bookings SET payment_status = 'external', external_details = COALESCE($2, external_details) WHERE id = $1`,
+      [revivable.id, details]
+    );
     return { inserted: true };
   }
 
@@ -217,15 +243,16 @@ export async function upsertExternalBooking(input: {
     `INSERT INTO bookings (
       id, villa_id, check_in, check_out, guest_name, guest_email, guest_phone,
       total_price, payment_status, hold_expires_at,
-      razorpay_order_id, razorpay_payment_id, created_at
-    ) VALUES ($1,$2,$3,$4,$5,'external@sync.local','N/A',0,'external',NULL,$6,'EXTERNAL_SYNC',to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
+      razorpay_order_id, razorpay_payment_id, created_at, external_details
+    ) VALUES ($1,$2,$3,$4,$5,'external@sync.local','N/A',0,'external',NULL,$6,'EXTERNAL_SYNC',to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),$7)`,
     [
       newId(),
       input.villa_id,
       input.check_in,
       input.check_out,
       input.guest_name,
-      `EXTERNAL_${(input.source || 'ICAL').toUpperCase()}_${Date.now()}`,
+      `${sourceKey}${Date.now()}`,
+      details,
     ]
   );
   return { inserted: true };

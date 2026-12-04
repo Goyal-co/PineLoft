@@ -13,6 +13,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ExternalBookingDetails from "@/components/ExternalBookingDetails";
 
 type Booking = {
   id: string;
@@ -24,6 +25,7 @@ type Booking = {
   guest_phone: string;
   payment_status: string;
   total_price: number | string;
+  external_details?: string | null;
 };
 
 type Villa = { id: string; name: string };
@@ -195,12 +197,16 @@ export default function AdminCalendar({
             {listed.map((b) => (
               <div key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium">
-                    {isExternal(b.payment_status) ? statusLabel(b.payment_status) : b.guest_name}
-                    <span className="ml-2 text-[10px] uppercase tracking-widest text-neutral-400">
-                      {statusLabel(b.payment_status)}
-                    </span>
-                  </p>
+                  {isExternal(b.payment_status) ? (
+                    <ExternalBookingDetails guestName={b.guest_name} details={b.external_details} compact />
+                  ) : (
+                    <p className="text-sm font-medium">
+                      {b.guest_name}
+                      <span className="ml-2 text-[10px] uppercase tracking-widest text-neutral-400">
+                        {statusLabel(b.payment_status)}
+                      </span>
+                    </p>
+                  )}
                   <p className="text-xs text-neutral-500 mt-1">
                     {format(new Date(day(b.check_in)), "dd MMM")} — {format(new Date(day(b.check_out)), "dd MMM yyyy")}
                     {!isExternal(b.payment_status) && ` · ${b.guest_phone} · ${b.guest_email}`}

@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 
 import ContactForm from "@/components/ContactForm";
+import { useSiteSettings } from "@/lib/use-site-settings";
+import { lowestRate } from "@/lib/pricing-calc";
+import { VILLA_IDS } from "@/lib/ical-config";
 
 const villa1Preview = {
   name: "Villa No. 1",
@@ -142,6 +145,12 @@ export default function Home() {
   const { scrollYProgress } = useScroll();
   const [activeVilla, setActiveVilla] = useState<1 | 2>(1);
   const currentVilla = activeVilla === 1 ? villa1Preview : villa2Preview;
+  // Nightly prices are set by the admin; the static values are only the first-paint fallback.
+  const { pricing } = useSiteSettings();
+  const priceOf = (villa: 1 | 2, fallback: string) => {
+    const p = pricing[VILLA_IDS[villa]];
+    return p ? `₹${lowestRate(p).toLocaleString("en-IN")}` : fallback;
+  };
   
   return (
     <div ref={containerRef} className="relative bg-background font-sans">
@@ -338,7 +347,7 @@ export default function Home() {
                     >
                       <div>
                         <p className="text-[10px] uppercase tracking-widest opacity-40 mb-1">Nightly rate from</p>
-                        <p className="text-3xl font-light font-serif"><span className="text-accent">{currentVilla.price}</span></p>
+                        <p className="text-3xl font-light font-serif"><span className="text-accent">{priceOf(activeVilla, currentVilla.price)}</span></p>
                       </div>
                       <Link href={currentVilla.link} className="w-full sm:w-auto">
                         <Button className="w-full sm:w-auto rounded-none bg-accent text-accent-foreground px-12 py-8 uppercase tracking-[0.3em] text-[10px] font-bold hover:bg-accent/90 transition-all duration-500 shadow-xl group">
@@ -486,7 +495,7 @@ export default function Home() {
                     <h4 className="text-4xl font-serif italic">{villa1Preview.name}</h4>
                   </div>
                   <div className="absolute top-10 right-10 bg-background/90 backdrop-blur-md px-6 py-3 border border-border/50">
-                    <p className="text-sm font-medium tracking-wide">From {villa1Preview.price}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
+                    <p className="text-sm font-medium tracking-wide">From {priceOf(1, villa1Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
                   </div>
                 </div>
                 <p className="max-w-md text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-6">
@@ -525,7 +534,7 @@ export default function Home() {
                     <h4 className="text-4xl font-serif italic">{villa2Preview.name}</h4>
                   </div>
                   <div className="absolute top-10 right-10 bg-background/90 backdrop-blur-md px-6 py-3 border border-border/50">
-                    <p className="text-sm font-medium tracking-wide">From {villa2Preview.price}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
+                    <p className="text-sm font-medium tracking-wide">From {priceOf(2, villa2Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
                   </div>
                 </div>
                 <p className="max-w-md text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-6">
