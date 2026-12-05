@@ -94,18 +94,18 @@ export function lowestRate(pricing: VillaPricing, lookAheadDays = 90): number {
   return Math.min(...candidates.filter((n) => typeof n === 'number' && n > 0));
 }
 
-/** Compact INR for calendar cells, e.g. 12500 → ₹12.5k */
+/** Compact INR for calendar cells, e.g. 12500 → 12.5k (rupee shown in legend). */
 export function formatCompactInr(amount: number): string {
   if (!(amount > 0)) return '';
   if (amount >= 100000) {
     const lakhs = amount / 100000;
-    return `₹${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
+    return `${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
   }
   if (amount >= 1000) {
     const thousands = amount / 1000;
-    return `₹${thousands % 1 === 0 ? thousands.toFixed(0) : thousands.toFixed(1)}k`;
+    return `${thousands % 1 === 0 ? thousands.toFixed(0) : thousands.toFixed(1)}k`;
   }
-  return `₹${amount}`;
+  return String(Math.round(amount));
 }
 
 export function formatInr(amount: number): string {

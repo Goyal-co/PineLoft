@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { 
   ChevronRight, Wifi, Tv, Utensils, Coffee, MapPin, Clock, Plane, Train, 
   Car, ShoppingBag, Trees, Building2, Landmark, Star, Quote, ChevronLeft,
-  Gamepad2, Flame, Waves, Puzzle, Bike, Phone, Mail, CalendarPlus
+  Gamepad2, Flame, Waves, Puzzle, Bike, Phone, Mail
 } from "lucide-react";
 
 import ContactForm from "@/components/ContactForm";
@@ -502,14 +502,6 @@ export default function Home() {
                   {villa1Preview.desc}
                 </p>
               </Link>
-              <a
-                href="/api/calendar/consult-villa-1.ics"
-                download="pine-loft-villa-1-viewing.ics"
-                className="inline-flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.25em] font-bold text-accent border border-accent/40 px-4 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
-              >
-                <CalendarPlus size={14} className="shrink-0" />
-                <span className="text-left">Add Villa 1 Viewing to Calendar</span>
-              </a>
             </motion.div>
 
             <motion.div
@@ -541,14 +533,6 @@ export default function Home() {
                   {villa2Preview.desc}
                 </p>
               </Link>
-              <a
-                href="/api/calendar/consult-villa-2.ics"
-                download="pine-loft-villa-2-viewing.ics"
-                className="inline-flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.25em] font-bold text-accent border border-accent/40 px-4 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
-              >
-                <CalendarPlus size={14} className="shrink-0" />
-                <span className="text-left">Add Villa 2 Viewing to Calendar</span>
-              </a>
             </motion.div>
           </div>
         </div>

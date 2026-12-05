@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
     if (guestEmail && body.send_email !== false) {
       after(() =>
         sendBookingConfirmedEmail({
+          id: booking.id,
           villaName: villa.name,
           checkIn,
           checkOut,

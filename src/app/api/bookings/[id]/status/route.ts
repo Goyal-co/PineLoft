@@ -28,6 +28,7 @@ export async function POST(
       action === 'confirm' ? await confirmBooking(id) : await cancelBooking(id);
 
     const payload = {
+      id: booking.id,
       villaName: villaName(booking.villa_id),
       checkIn: toDateString(booking.check_in),
       checkOut: toDateString(booking.check_out),

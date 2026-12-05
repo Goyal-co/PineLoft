@@ -85,14 +85,14 @@ function VillaPricingCard({
         <div>
           <h3 className="text-xl font-serif">{villa.name} pricing</h3>
           <p className="text-sm text-neutral-400">
-            Priority for each night: special date range → weekday price → default price.
+            Priority for each night: special date range → weekday price → base price.
           </p>
         </div>
       </div>
 
       <div className="rounded-xl border border-accent/20 bg-accent/5 p-4 sm:p-5 space-y-3">
         <div>
-          <label className={label}>Default price per night (₹) — required</label>
+          <label className={label}>Base price per night (₹) — required</label>
           <input
             type="number"
             min="1"
@@ -102,13 +102,12 @@ function VillaPricingCard({
             placeholder="e.g. 12500"
           />
           <p className="text-[11px] text-neutral-500 mt-2 leading-relaxed">
-            Used on the website and in the calendar for any date that does not have a weekday price or a special date-range price.
-            Guests always see a rate for every available night.
+            This is the villa&apos;s base_price. It shows on the website and calendar for any date without a weekday or special price.
           </p>
         </div>
         {Number(base) > 0 ? (
           <p className="text-sm text-neutral-600">
-            Fallback tonight: <span className="font-serif text-accent text-lg">₹{Number(base).toLocaleString("en-IN")}</span>
+            Base price: <span className="font-serif text-accent text-lg">₹{Number(base).toLocaleString("en-IN")}</span>
             <span className="text-neutral-400"> / night</span>
           </p>
         ) : null}
@@ -117,7 +116,7 @@ function VillaPricingCard({
       <div>
         <p className={label}>Weekday prices (optional)</p>
         <p className="text-[11px] text-neutral-400 mb-3">
-          Leave a day blank to use the default price above. Example: set Fri/Sat higher for weekends only.
+          Leave a day blank to use the base price above. Example: set Fri/Sat higher for weekends only.
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {WEEK_ORDER.map((d) => (
@@ -126,7 +125,7 @@ function VillaPricingCard({
               <input
                 type="number"
                 min="0"
-                placeholder={base ? `Default ${base}` : "Default"}
+                placeholder={base ? `Base ${base}` : "Base price"}
                 className={input}
                 value={weekdays[d]}
                 onChange={(e) => setWeekdays((prev) => prev.map((v, i) => (i === d ? e.target.value : v)))}
@@ -140,18 +139,18 @@ function VillaPricingCard({
       <Button
         disabled={busy || !(Number(base) > 0)}
         onClick={() =>
-          run({ type: "pricing", base_price: Number(base), weekday_prices: weekdays.map((v) => (v === "" ? null : Number(v))) }, "Default & weekly prices saved")
+          run({ type: "pricing", base_price: Number(base), weekday_prices: weekdays.map((v) => (v === "" ? null : Number(v))) }, "Base & weekly prices saved")
         }
       >
-        Save default &amp; weekly prices
+        Save base price &amp; weekly rates
       </Button>
 
       <div className="border-t border-neutral-100 pt-6 space-y-4">
         <div>
           <h4 className="font-serif text-lg">Special prices (day / week / month / range)</h4>
           <p className="text-sm text-neutral-400">
-            Optional. Only for dates that should differ from the default or weekday price (festivals, peak season).
-            Dates you leave out keep using the default price.
+            Optional. Only for dates that should differ from the base or weekday price (festivals, peak season).
+            Dates you leave out keep using the base price.
           </p>
         </div>
 

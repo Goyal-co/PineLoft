@@ -8,7 +8,6 @@ import { ArrowLeft, Bed, Bath, Trees, Utensils, Tv, Wifi, Wind, Shirt, Coffee, U
 import { useState } from "react";
 
 import BookingForm from "@/components/BookingForm";
-import AddToCalendar from "@/components/AddToCalendar";
 import { useSiteSettings } from "@/lib/use-site-settings";
 import { formatInr, lowestRate } from "@/lib/pricing-calc";
 
@@ -123,11 +122,6 @@ export default function Villa1Page() {
                 villaName="Villa No. 1"
                 pricePerNight={fromRate}
               />
-              <div className="pt-2">
-                <p className="text-xs uppercase tracking-widest opacity-50 mb-3">Schedule a Consultation</p>
-                <AddToCalendar villaNumber={1} />
-                <p className="text-xs opacity-40 mt-2">Works with Google, Apple & Outlook</p>
-              </div>
             </div>
           </div>
 

@@ -21,7 +21,41 @@ export type MailKind = 'hold-admin' | 'hold-guest' | 'confirmed-admin' | 'confir
 const VILLA_IMAGES: Record<string, string> = {
   'Villa 1': '/images/DSC01435-1-resized-1766657865657.jpg',
   'Villa 2': '/images/DSC05877-resized-1766657893555.jpg',
+  'Villa No. 1': '/images/DSC01435-1-resized-1766657865657.jpg',
+  'Villa No. 2': '/images/DSC05877-resized-1766657893555.jpg',
 };
+
+function toGoogleDate(value: string) {
+  return value.slice(0, 10).replace(/-/g, '');
+}
+
+/** Google Calendar + .ics links for a confirmed stay (guest confirmation email only). */
+function calendarLinksHtml(base: string, booking: BookingMailPayload) {
+  if (!booking.id) return '';
+  const title = encodeURIComponent(`Stay at The Pine Loft — ${booking.villaName}`);
+  const details = encodeURIComponent(
+    `Confirmed stay at ${booking.villaName}. Guest: ${booking.guestName}. The Pine Loft, Devanahalli, Bengaluru.`
+  );
+  const location = encodeURIComponent('The Pine Loft, Devanahalli, Bengaluru, Karnataka');
+  const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${toGoogleDate(booking.checkIn)}/${toGoogleDate(booking.checkOut)}&details=${details}&location=${location}`;
+  const icsUrl = `${base}/api/bookings/${encodeURIComponent(booking.id)}/ics`;
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 0;">
+    <tr>
+      <td style="padding:0 10px 10px 0;">
+        <a href="${googleUrl}" style="display:inline-block;background:#f6f1e7;color:#2d503e;border:1px solid #2d503e;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;padding:12px 16px;">Add to Google Calendar</a>
+      </td>
+      <td style="padding:0 0 10px 0;">
+        <a href="${esc(icsUrl)}" style="display:inline-block;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;padding:12px 16px;">Download .ics</a>
+      </td>
+    </tr>
+    <tr>
+      <td colspan="2" style="padding:0;font-family:Georgia,'Times New Roman',serif;font-size:12px;line-height:1.5;color:#8a7b68;">
+        Add this confirmed stay to your calendar (Apple / Outlook: use the .ics file).
+      </td>
+    </tr>
+  </table>`;
+}
 
 export function siteBase(origin?: string) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
@@ -94,7 +128,7 @@ const COPY: Record<MailKind, { eyebrow: string; title: string; intro: (b: Bookin
     eyebrow: 'Confirmed',
     title: 'Your stay is confirmed',
     intro: (b) => `${b.guestName}, your stay at ${b.villaName} is confirmed. We look forward to welcoming you.`,
-    note: () => 'These dates are reserved for you. If your plans change, message us on WhatsApp.',
+    note: () => 'These dates are reserved for you. Add the stay to your calendar below. If your plans change, message us on WhatsApp.',
     subject: (b) => `Booking confirmed — ${b.villaName}`,
   },
   'cancelled-admin': {
@@ -175,7 +209,8 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
         </td></tr>
         <tr><td style="padding:8px 32px 28px;">
           <p style="margin:16px 0 22px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.6;color:#4a4036;">${esc(copy.note(booking))}</p>
-          <a href="${ctaHref}" style="display:inline-block;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;padding:14px 22px;">${ctaLabel}</a>
+          ${kind === 'confirmed-guest' ? calendarLinksHtml(base, booking) : ''}
+          <a href="${ctaHref}" style="display:inline-block;margin-top:18px;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;padding:14px 22px;">${ctaLabel}</a>
         </td></tr>
         <tr><td style="background:#efe8dc;padding:22px 32px;">
           <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">Devanahalli, Bengaluru<br/>WhatsApp ${esc(whatsappLabel)}<br/>thepineloftblr@gmail.com</p>
@@ -206,6 +241,12 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     booking.id && isAdmin ? `Reference: ${booking.id}` : '',
     '',
     copy.note(booking),
+    kind === 'confirmed-guest' && booking.id
+      ? `Add to Google Calendar: https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Stay at The Pine Loft — ${booking.villaName}`)}&dates=${toGoogleDate(booking.checkIn)}/${toGoogleDate(booking.checkOut)}`
+      : '',
+    kind === 'confirmed-guest' && booking.id
+      ? `Download calendar (.ics): ${base}/api/bookings/${booking.id}/ics`
+      : '',
     '',
     isAdmin ? `Admin: ${base}/admin` : `WhatsApp: ${whatsappLabel}`,
   ].filter(Boolean).join('\n');

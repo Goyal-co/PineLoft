@@ -38,7 +38,7 @@ The Pine Loft is a premium vacation rental project featuring two luxury villas i
 - Booked dates fetched from Postgres and blocked in calendar.
 
 ## Admin Settings (Prices & WhatsApp)
-- Admin → Settings: WhatsApp number + initial chat message (floating button auto-fills the message; also used on booking success / emails) and per-villa pricing: **default nightly price** (used for any date without a special rate), optional weekday prices (Mon–Sun), and date-range overrides (single day / week / month / any range; narrowest range wins).
+- Admin → Settings: WhatsApp number + initial chat message (floating button auto-fills the message; also used on booking success / emails) and per-villa pricing: **base price** (used for any date without a special rate), optional weekday prices (Mon–Sun), and date-range overrides (single day / week / month / any range; narrowest range wins). Confirmation emails include Add to Google Calendar + `.ics` download; public pages do not show Add to Calendar before confirmation.
 - Stored in `site_settings`, `villa_pricing`, `price_overrides`. Public read: `/api/site-settings`. Logic in `src/lib/pricing-calc.ts` (shared); the server recomputes the booking total in `/api/bookings/confirm`. Homepage cards, villa image badges, booking form, and each calendar day show the live admin rate.
 - Admin can also add a confirmed booking manually (Bookings/Calendar tab → Add booking) and cancel confirmed bookings from the Calendar tab.
 

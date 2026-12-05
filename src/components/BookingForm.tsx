@@ -183,12 +183,15 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
       weeks.push(days.slice(i, i + 7));
     }
 
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     return (
-        <div 
-          ref={calendarRef}
-          className="absolute top-full left-0 right-0 mt-2 bg-card border border-border shadow-xl z-50 p-3 sm:p-4 w-full max-w-[380px] min-w-0"
-        >
-        <div className="flex items-center justify-between mb-3">
+      <div
+        ref={calendarRef}
+        className="mt-3 w-full min-w-0 rounded-md border border-border bg-card p-3 shadow-lg"
+      >
+        <div className="mb-2 flex items-center justify-between">
           <button
             type="button"
             onClick={(e) => {
@@ -196,12 +199,13 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               e.stopPropagation();
               setCurrentMonth(subMonths(currentMonth, 1));
             }}
-            className="p-2 hover:bg-accent/10 transition-colors"
+            className="rounded-sm p-1.5 hover:bg-accent/10 transition-colors"
+            aria-label="Previous month"
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="text-sm font-medium">
-            {format(currentMonth, 'MMMM yyyy')}
+          <span className="text-sm font-medium tabular-nums">
+            {format(currentMonth, "MMMM yyyy")}
           </span>
           <button
             type="button"
@@ -210,34 +214,41 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               e.stopPropagation();
               setCurrentMonth(addMonths(currentMonth, 1));
             }}
-            className="p-2 hover:bg-accent/10 transition-colors"
+            className="rounded-sm p-1.5 hover:bg-accent/10 transition-colors"
+            aria-label="Next month"
           >
             <ChevronRight size={16} />
           </button>
         </div>
 
-          <div className="grid grid-cols-7 gap-0.5 mb-1">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(dayName => (
-              <div key={dayName} className="text-[10px] text-center text-muted-foreground font-medium py-1">
-                {dayName}
-              </div>
-            ))}
-          </div>
+        <div className="mb-1 grid grid-cols-7">
+          {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((dayName) => (
+            <div
+              key={dayName}
+              className="py-1 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+            >
+              {dayName}
+            </div>
+          ))}
+        </div>
 
-          <div className="grid grid-cols-7 gap-0.5">
-          {weeks.map((week, weekIdx) => (
+        <div className="grid grid-cols-7 gap-px rounded-sm border border-border/70 bg-border/50">
+          {weeks.map((week, weekIdx) =>
             week.map((dayDate, dayIdx) => {
               const disabled = isDateDisabled(dayDate, isCheckOut);
               const isBooked = isDateBooked(dayDate);
               const isCurrentMonth = isSameMonth(dayDate, currentMonth);
-              const isSelected = (checkIn && isSameDay(dayDate, parseISO(checkIn))) || 
-                               (checkOut && isSameDay(dayDate, parseISO(checkOut)));
-              const isInRange = checkIn && checkOut && 
-                               isAfter(dayDate, parseISO(checkIn)) && 
-                               isBefore(dayDate, parseISO(checkOut));
-              const dayKey = format(dayDate, 'yyyy-MM-dd');
+              const isSelected =
+                (checkIn && isSameDay(dayDate, parseISO(checkIn))) ||
+                (checkOut && isSameDay(dayDate, parseISO(checkOut)));
+              const isInRange =
+                !!checkIn &&
+                !!checkOut &&
+                isAfter(dayDate, parseISO(checkIn)) &&
+                isBefore(dayDate, parseISO(checkOut));
+              const dayKey = format(dayDate, "yyyy-MM-dd");
               const dayPrice = villaPricing ? nightlyRate(villaPricing, dayKey) : pricePerNight;
-              const showPrice = isCurrentMonth && !isBooked && !isBefore(dayDate, new Date(new Date().setHours(0, 0, 0, 0)));
+              const showPrice = isCurrentMonth && !isBooked && !isBefore(dayDate, today);
 
               return (
                 <button
@@ -249,44 +260,46 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                     e.stopPropagation();
                     if (!disabled) handleDateSelect(dayDate, isCheckOut);
                   }}
-                    className={`
-                      flex flex-col items-center justify-start gap-0.5 min-h-[46px] sm:min-h-[52px] px-0.5 py-1 text-center transition-all relative rounded-sm min-w-0
-                      ${!isCurrentMonth ? 'text-muted-foreground/30' : ''}
-                      ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'}
-                      ${isBooked ? 'bg-red-500/20 text-red-400 line-through' : ''}
-                      ${isSelected ? 'bg-accent text-accent-foreground font-bold' : ''}
-                      ${isInRange ? 'bg-accent/20' : ''}
-                    `}
+                  className={[
+                    "box-border flex h-12 w-full min-w-0 flex-col items-center justify-center gap-0.5 bg-card px-0.5 text-center transition-colors",
+                    !isCurrentMonth ? "text-muted-foreground/35" : "",
+                    disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-accent/10",
+                    isBooked ? "bg-red-500/15 text-red-500 line-through" : "",
+                    isSelected ? "bg-accent text-accent-foreground hover:bg-accent" : "",
+                    isInRange && !isSelected ? "bg-accent/15" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
-                  <span className="text-xs sm:text-sm leading-none">{format(dayDate, 'd')}</span>
-                  {showPrice ? (
-                    <span
-                      className={`text-[8px] sm:text-[9px] leading-none font-medium tracking-tight ${
-                        isSelected ? 'text-accent-foreground/90' : 'text-accent'
-                      }`}
-                    >
-                      {formatCompactInr(dayPrice)}
-                    </span>
-                  ) : (
-                    <span className="text-[8px] sm:text-[9px] leading-none opacity-0">·</span>
-                  )}
+                  <span className="text-[11px] leading-none sm:text-xs">{format(dayDate, "d")}</span>
+                  <span
+                    className={[
+                      "h-2.5 max-w-full truncate text-[8px] leading-none tabular-nums",
+                      showPrice ? "" : "invisible",
+                      isSelected ? "text-accent-foreground/90" : "text-accent",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {showPrice ? formatCompactInr(dayPrice) : "12.5k"}
+                  </span>
                 </button>
               );
             })
-          ))}
+          )}
         </div>
 
-          <div className="mt-3 pt-3 border-t border-border flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] sm:text-[11px]">
-            <div className="flex items-center gap-2">
-              <div className="w-3.5 h-3.5 bg-red-500/20 rounded-sm"></div>
-              <span className="text-muted-foreground">Booked</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3.5 h-3.5 bg-accent rounded-sm"></div>
-              <span className="text-muted-foreground">Selected</span>
-            </div>
-            <span className="text-muted-foreground">Prices are per night</span>
-          </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-red-500/25" />
+            Booked
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-accent" />
+            Selected
+          </span>
+          <span>₹ prices / night</span>
+        </div>
       </div>
     );
   };
@@ -390,7 +403,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   }
 
   return (
-      <div className="bg-card p-4 sm:p-6 lg:p-8 space-y-5 border border-border w-full min-w-0 max-w-full overflow-hidden">
+      <div className="bg-card p-4 sm:p-6 lg:p-8 space-y-5 border border-border w-full min-w-0 max-w-full">
         <div className="pb-4 border-b border-border">
           <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">From / night</p>
           <p className="text-3xl lg:text-4xl font-serif">{formatInr(nightlyFrom)}<span className="text-base font-light opacity-60">/night</span></p>
@@ -399,65 +412,69 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
 
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1.5 relative">
-            <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-              <Calendar size={10} /> Check-in
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCheckInCalendar(!showCheckInCalendar);
-                setShowCheckOutCalendar(false);
-                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
-                setCurrentMonth(checkIn ? parseISO(checkIn) : new Date());
-              }}
-              className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
-            >
-              {checkIn ? format(parseISO(checkIn), 'MMM dd, yyyy') : 'Select date'}
-            </button>
-            {showCheckInCalendar && renderCalendar(false)}
+            <div className="space-y-1.5 min-w-0">
+              <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                <Calendar size={10} /> Check-in
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCheckInCalendar(!showCheckInCalendar);
+                  setShowCheckOutCalendar(false);
+                  fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
+                  setCurrentMonth(checkIn ? parseISO(checkIn) : new Date());
+                }}
+                className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
+              >
+                {checkIn ? format(parseISO(checkIn), "MMM dd, yyyy") : "Select date"}
+              </button>
+            </div>
+            <div className="space-y-1.5 min-w-0">
+              <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                <Calendar size={10} /> Check-out
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCheckOutCalendar(!showCheckOutCalendar);
+                  setShowCheckInCalendar(false);
+                  fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
+                  setCurrentMonth(checkOut ? parseISO(checkOut) : checkIn ? parseISO(checkIn) : new Date());
+                }}
+                className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
+              >
+                {checkOut ? format(parseISO(checkOut), "MMM dd, yyyy") : "Select date"}
+              </button>
+            </div>
           </div>
-          <div className="space-y-1.5 relative">
+
+          {/* Full-width calendar under both date fields so prices don't break the 2-column layout */}
+          {showCheckInCalendar && renderCalendar(false)}
+          {showCheckOutCalendar && renderCalendar(true)}
+
+          {(bookedDates.length > 0 || isRefreshing) && (
+            <p className="text-[10px] text-muted-foreground italic">
+              {isRefreshing ? "Updating availability…" : "Dates marked in red are unavailable"}
+            </p>
+          )}
+
+          <div className="space-y-1.5">
             <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-              <Calendar size={10} /> Check-out
+              <Users size={10} /> Guests
             </label>
-            <button
-              type="button"
-              onClick={() => {
-                setShowCheckOutCalendar(!showCheckOutCalendar);
-                setShowCheckInCalendar(false);
-                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
-                setCurrentMonth(checkOut ? parseISO(checkOut) : (checkIn ? parseISO(checkIn) : new Date()));
-              }}
-              className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
+            <select
+              value={guests}
+              onChange={(e) => setGuests(Number(e.target.value))}
+              className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
             >
-              {checkOut ? format(parseISO(checkOut), 'MMM dd, yyyy') : 'Select date'}
-            </button>
-            {showCheckOutCalendar && renderCalendar(true)}
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <option key={n} value={n}>
+                  {n} Guest{n > 1 ? "s" : ""}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-
-        {(bookedDates.length > 0 || isRefreshing) && (
-          <p className="text-[10px] text-muted-foreground italic">
-            {isRefreshing ? "Updating availability…" : "Dates marked in red are unavailable"}
-          </p>
-        )}
-
-        <div className="space-y-1.5">
-          <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-            <Users size={10} /> Guests
-          </label>
-          <select
-            value={guests}
-            onChange={(e) => setGuests(Number(e.target.value))}
-            className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
-          >
-            {[1, 2, 3, 4, 5, 6].map(n => (
-              <option key={n} value={n}>{n} Guest{n > 1 ? 's' : ''}</option>
-            ))}
-          </select>
-        </div>
-      </div>
 
       <div className="space-y-3 pt-4 border-t border-border">
         <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Guest Details</p>
