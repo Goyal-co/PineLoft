@@ -28,9 +28,13 @@ function toDateString(ms: number) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-/** Price of the night that starts on `date`. */
+/** Price of the night that starts on `date`.
+ * Order: special date range → weekday price → default (base) price.
+ * Every available night always has a rate once the default price is set in admin.
+ */
 export function nightlyRate(pricing: VillaPricing, date: string): number {
   const day = date.slice(0, 10);
+  const fallback = pricing.base_price > 0 ? pricing.base_price : 0;
 
   // Most specific override wins: the shortest range; on a tie the one added last (later in the list).
   let best: PriceOverride | null = null;
@@ -43,13 +47,13 @@ export function nightlyRate(pricing: VillaPricing, date: string): number {
       bestLength = length;
     }
   }
-  if (best) return best.price;
+  if (best && best.price > 0) return best.price;
 
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   const byWeekday = pricing.weekday_prices?.[weekday];
   if (typeof byWeekday === 'number' && byWeekday > 0) return byWeekday;
 
-  return pricing.base_price;
+  return fallback;
 }
 
 export type StayQuote = {
@@ -75,10 +79,37 @@ export function computeStay(pricing: VillaPricing, checkIn: string, checkOut: st
   return { nights: rates.length, total, average: Math.round(total / rates.length), rates };
 }
 
-/** "From" price shown on cards: the cheapest regular nightly rate. */
-export function lowestRate(pricing: VillaPricing): number {
-  const candidates = [pricing.base_price, ...(pricing.weekday_prices || []).filter((p): p is number => typeof p === 'number' && p > 0)];
-  return Math.min(...candidates);
+/** "From" price shown on cards: cheapest base / weekday / upcoming override rate. */
+export function lowestRate(pricing: VillaPricing, lookAheadDays = 90): number {
+  const candidates = [
+    pricing.base_price,
+    ...(pricing.weekday_prices || []).filter((p): p is number => typeof p === 'number' && p > 0),
+  ];
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  for (let i = 0; i < lookAheadDays; i++) {
+    const day = new Date(today.getTime() + i * DAY_MS).toISOString().slice(0, 10);
+    candidates.push(nightlyRate(pricing, day));
+  }
+  return Math.min(...candidates.filter((n) => typeof n === 'number' && n > 0));
+}
+
+/** Compact INR for calendar cells, e.g. 12500 → ₹12.5k */
+export function formatCompactInr(amount: number): string {
+  if (!(amount > 0)) return '';
+  if (amount >= 100000) {
+    const lakhs = amount / 100000;
+    return `₹${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
+  }
+  if (amount >= 1000) {
+    const thousands = amount / 1000;
+    return `₹${thousands % 1 === 0 ? thousands.toFixed(0) : thousands.toFixed(1)}k`;
+  }
+  return `₹${amount}`;
+}
+
+export function formatInr(amount: number): string {
+  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
 export const DEFAULT_PRICING: Record<string, VillaPricing> = {

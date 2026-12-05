@@ -2,7 +2,7 @@ import { query } from '@/lib/db';
 import { ensureSchema, newId } from '@/lib/bookings';
 import { VILLA_IDS } from '@/lib/ical-config';
 import { DEFAULT_PRICING, type PriceOverride, type VillaPricing } from '@/lib/pricing-calc';
-import { DEFAULT_WHATSAPP, normalizeWhatsapp } from '@/lib/phone';
+import { DEFAULT_WHATSAPP, DEFAULT_WHATSAPP_MESSAGE, normalizeWhatsapp } from '@/lib/phone';
 
 let ready: Promise<void> | null = null;
 
@@ -44,6 +44,10 @@ async function setup() {
   `);
 
   await query(`INSERT INTO site_settings (key, value) VALUES ('whatsapp_number', $1) ON CONFLICT (key) DO NOTHING`, [DEFAULT_WHATSAPP]);
+  await query(
+    `INSERT INTO site_settings (key, value) VALUES ('whatsapp_message', $1) ON CONFLICT (key) DO NOTHING`,
+    [DEFAULT_WHATSAPP_MESSAGE]
+  );
   for (const [villaId, pricing] of Object.entries(DEFAULT_PRICING)) {
     await query(
       `INSERT INTO villa_pricing (villa_id, base_price) VALUES ($1, $2) ON CONFLICT (villa_id) DO NOTHING`,
@@ -68,6 +72,25 @@ export async function setWhatsappNumber(input: string): Promise<string> {
     [digits]
   );
   return digits;
+}
+
+export async function getWhatsappMessage(): Promise<string> {
+  await ensureSettingsSchema();
+  const { rows } = await query<{ value: string }>(`SELECT value FROM site_settings WHERE key = 'whatsapp_message'`);
+  const value = (rows[0]?.value || '').trim();
+  return value || DEFAULT_WHATSAPP_MESSAGE;
+}
+
+export async function setWhatsappMessage(input: string): Promise<string> {
+  const value = String(input || '').trim().slice(0, 500);
+  if (!value) throw new Error('Enter an initial WhatsApp message');
+  await ensureSettingsSchema();
+  await query(
+    `INSERT INTO site_settings (key, value) VALUES ('whatsapp_message', $1)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [value]
+  );
+  return value;
 }
 
 function parseWeekdays(raw: string): Array<number | null> {
@@ -126,7 +149,7 @@ function assertVilla(villaId: string) {
 
 export async function saveVillaPricing(villaId: string, basePrice: number, weekdayPrices: Array<number | null>) {
   assertVilla(villaId);
-  if (!(basePrice > 0)) throw new Error('Base price must be greater than 0');
+  if (!(basePrice > 0)) throw new Error('Default nightly price must be greater than 0');
   const weekdays = weekdayPrices.length === 7
     ? weekdayPrices.map((v) => (typeof v === 'number' && v > 0 ? v : null))
     : [null, null, null, null, null, null, null];
@@ -169,6 +192,10 @@ export async function deletePriceOverride(id: string) {
 
 /** Everything the public site needs in one call. */
 export async function getPublicSettings() {
-  const [whatsapp, pricing] = await Promise.all([getWhatsappNumber(), getAllPricing()]);
-  return { whatsapp, pricing };
+  const [whatsapp, whatsappMessage, pricing] = await Promise.all([
+    getWhatsappNumber(),
+    getWhatsappMessage(),
+    getAllPricing(),
+  ]);
+  return { whatsapp, whatsappMessage, pricing };
 }

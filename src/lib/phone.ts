@@ -1,5 +1,9 @@
 export const DEFAULT_WHATSAPP = '919686602879';
 
+/** Prefill shown when a guest opens the floating WhatsApp chat. */
+export const DEFAULT_WHATSAPP_MESSAGE =
+  "Hi! I'm interested in staying at The Pine Loft. Could you help me with availability?";
+
 /** Keep digits only; a bare 10-digit Indian number gets the 91 prefix. Returns '' when invalid. */
 export function normalizeWhatsapp(input: string): string {
   let digits = String(input || '').replace(/\D/g, '');

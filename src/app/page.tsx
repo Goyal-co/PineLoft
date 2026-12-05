@@ -13,7 +13,7 @@ import {
 
 import ContactForm from "@/components/ContactForm";
 import { useSiteSettings } from "@/lib/use-site-settings";
-import { lowestRate } from "@/lib/pricing-calc";
+import { formatInr, lowestRate } from "@/lib/pricing-calc";
 import { VILLA_IDS } from "@/lib/ical-config";
 
 const villa1Preview = {
@@ -149,12 +149,12 @@ export default function Home() {
   const { pricing } = useSiteSettings();
   const priceOf = (villa: 1 | 2, fallback: string) => {
     const p = pricing[VILLA_IDS[villa]];
-    return p ? `₹${lowestRate(p).toLocaleString("en-IN")}` : fallback;
+    return p ? formatInr(lowestRate(p)) : fallback;
   };
   
   return (
-    <div ref={containerRef} className="relative bg-background font-sans">
-        <nav className="absolute md:fixed top-0 z-50 flex w-full items-center justify-between px-8 py-6 text-white md:bg-gradient-to-b md:from-black/30 md:to-transparent">
+    <div ref={containerRef} className="relative bg-background font-sans overflow-x-hidden">
+        <nav className="absolute md:fixed top-0 z-50 flex w-full items-center justify-between px-4 sm:px-8 py-4 sm:py-6 text-white md:bg-gradient-to-b md:from-black/30 md:to-transparent">
             <div className="flex items-center gap-3">
               {/* Pine Loft Logo */}
               <Image 
@@ -235,7 +235,7 @@ export default function Home() {
               initial={{ y: 60, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-4xl text-6xl font-light tracking-tight md:text-8xl lg:text-9xl text-balance"
+              className="max-w-4xl text-4xl sm:text-6xl font-light tracking-tight md:text-8xl lg:text-9xl text-balance px-2"
             >
               Serenity <span className="italic font-serif text-accent">Redefined</span>
             </motion.h1>
@@ -243,7 +243,7 @@ export default function Home() {
               initial={{ y: 30, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ duration: 1.4, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-8 max-w-xl text-lg font-light tracking-wide opacity-70 mx-auto"
+              className="mt-6 sm:mt-8 max-w-xl text-base sm:text-lg font-light tracking-wide opacity-70 mx-auto px-2"
             >
               A premium vacation sanctuary nestled within the lush gardens of Devanahalli, Bengaluru.
             </motion.p>
@@ -259,8 +259,8 @@ export default function Home() {
       </section>
 
       {/* Villa Selection Section - Refined for better spacing */}
-      <section id="villas-preview" className="relative z-10 py-32 lg:py-48 bg-background">
-        <div className="container mx-auto px-6">
+      <section id="villas-preview" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background">
+        <div className="container mx-auto px-4 sm:px-6">
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
@@ -268,7 +268,7 @@ export default function Home() {
             className="flex flex-col items-center"
           >
             {/* Elegant Tab Switcher */}
-            <div className="relative flex gap-16 mb-24 before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[1px] before:bg-foreground/5">
+            <div className="relative flex gap-8 sm:gap-16 mb-12 sm:mb-24 before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[1px] before:bg-foreground/5">
               {[1, 2].map((v) => (
                 <button
                   key={v}
@@ -310,14 +310,14 @@ export default function Home() {
                   <div className="absolute inset-0 ring-1 ring-inset ring-foreground/10" />
                 </div>
                 
-                <div className="lg:col-span-5 py-12 lg:py-0">
-                  <div className="space-y-10">
+                <div className="lg:col-span-5 py-8 sm:py-12 lg:py-0 min-w-0">
+                  <div className="space-y-8 sm:space-y-10">
                     <div className="space-y-4">
                       <motion.p 
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.2 }}
-                        className="text-xs uppercase tracking-[0.5em] text-accent font-bold"
+                        className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent font-bold"
                       >
                         {currentVilla.subtitle}
                       </motion.p>
@@ -325,7 +325,7 @@ export default function Home() {
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.3 }}
-                        className="text-5xl lg:text-7xl font-serif leading-tight"
+                        className="text-4xl sm:text-5xl lg:text-7xl font-serif leading-tight"
                       >
                         {currentVilla.name}
                       </motion.h3>
@@ -405,21 +405,21 @@ export default function Home() {
             whileInView={{ x: 0, opacity: 1 }}
             viewport={{ once: true, margin: "-100px" }}
             transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col justify-center px-12 lg:px-20 py-20 lg:py-32 space-y-10"
+            className="flex flex-col justify-center px-4 sm:px-8 lg:px-20 py-12 sm:py-20 lg:py-32 space-y-8 sm:space-y-10 min-w-0"
           >
             <div className="space-y-6">
-              <p className="text-xs tracking-[0.4em] uppercase text-accent font-medium">The Experience</p>
-              <h2 className="text-4xl md:text-6xl font-serif font-light leading-[1.1]">
+              <p className="text-xs tracking-[0.3em] sm:tracking-[0.4em] uppercase text-accent font-medium">The Experience</p>
+              <h2 className="text-3xl sm:text-4xl md:text-6xl font-serif font-light leading-[1.1]">
                 An escape into <br />
                 <span className="text-accent italic">Lush Greenery</span>
               </h2>
             </div>
             
-            <p className="text-lg font-light leading-relaxed opacity-60 max-w-lg">
+            <p className="text-base sm:text-lg font-light leading-relaxed opacity-60 max-w-lg">
               Hidden within an expanse of curated gardens, The Pine Loft offers a peaceful retreat for those seeking silence, elegance, and comfort. Every corner is designed to breathe, inspired by nature and refined luxury.
             </p>
             
-            <div className="grid grid-cols-2 gap-6 pt-8 border-t border-foreground/10">
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 pt-8 border-t border-foreground/10">
               {[
                 { icon: Wifi, label: "High-Speed WiFi" },
                 { icon: Tv, label: "Smart Entertainment" },
@@ -432,24 +432,24 @@ export default function Home() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: 0.1 * i }}
-                  className="flex items-center gap-3 group cursor-default"
+                  className="flex items-center gap-3 group cursor-default min-w-0"
                 >
-                  <div className="w-10 h-10 flex items-center justify-center bg-accent/10 group-hover:bg-accent transition-colors duration-300">
+                  <div className="w-10 h-10 shrink-0 flex items-center justify-center bg-accent/10 group-hover:bg-accent transition-colors duration-300">
                     <item.icon size={16} className="text-accent group-hover:text-accent-foreground transition-colors" />
                   </div>
-                  <span className="text-sm font-light tracking-wide">{item.label}</span>
+                  <span className="text-sm font-light tracking-wide break-words">{item.label}</span>
                 </motion.div>
               ))}
             </div>
 
-            <div className="flex gap-4 pt-4">
-              <Link href="/villa/1">
-                <Button className="rounded-none bg-accent text-accent-foreground px-10 py-6 hover:bg-accent/90 transition-all duration-500 uppercase tracking-[0.2em] text-[10px] font-bold">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4 w-full">
+              <Link href="/villa/1" className="w-full sm:w-auto">
+                <Button className="w-full sm:w-auto rounded-none bg-accent text-accent-foreground px-6 sm:px-10 py-6 hover:bg-accent/90 transition-all duration-500 uppercase tracking-[0.2em] text-[10px] font-bold">
                   Explore Villa 1
                 </Button>
               </Link>
-              <Link href="/villa/2">
-                <Button variant="outline" className="rounded-none border-foreground/20 px-10 py-6 hover:bg-foreground hover:text-background transition-all duration-500 uppercase tracking-[0.2em] text-[10px]">
+              <Link href="/villa/2" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full sm:w-auto rounded-none border-foreground/20 px-6 sm:px-10 py-6 hover:bg-foreground hover:text-background transition-all duration-500 uppercase tracking-[0.2em] text-[10px]">
                   Explore Villa 2
                 </Button>
               </Link>
@@ -459,30 +459,30 @@ export default function Home() {
       </section>
 
       {/* Private Villas Section */}
-      <section id="villas" className="relative z-10 bg-card py-48">
-        <div className="container mx-auto px-8">
+      <section id="villas" className="relative z-10 bg-card py-16 sm:py-24 lg:py-48">
+        <div className="container mx-auto px-4 sm:px-8">
           <motion.div 
             initial={{ y: 40, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="mb-32 text-center"
+            className="mb-12 sm:mb-20 lg:mb-32 text-center"
           >
-            <h3 className="text-xs tracking-[0.5em] uppercase opacity-40 font-bold mb-6">Our Accommodations</h3>
-            <h2 className="text-6xl md:text-8xl font-serif">Private Villas</h2>
+            <h3 className="text-xs tracking-[0.3em] sm:tracking-[0.5em] uppercase opacity-40 font-bold mb-4 sm:mb-6">Our Accommodations</h3>
+            <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif">Private Villas</h2>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16">
             <motion.div
               initial={{ opacity: 0, y: 40 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
               whileHover={{ y: -12 }}
-              className="group"
+              className="group min-w-0"
             >
               <Link href="/villa/1" className="block cursor-pointer">
-                <div className="relative aspect-[4/3] overflow-hidden mb-10 shadow-2xl">
+                <div className="relative aspect-[4/3] overflow-hidden mb-6 sm:mb-10 shadow-2xl">
                   <Image
                     src={villa1Preview.image}
                     alt="Villa No. 1"
@@ -490,25 +490,25 @@ export default function Home() {
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-10 left-10 text-white">
-                    <p className="text-xs uppercase tracking-[0.4em] font-bold mb-4 text-accent">{villa1Preview.subtitle}</p>
-                    <h4 className="text-4xl font-serif italic">{villa1Preview.name}</h4>
+                  <div className="absolute bottom-4 left-4 sm:bottom-10 sm:left-10 text-white pr-4">
+                    <p className="text-[10px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.4em] font-bold mb-2 sm:mb-4 text-accent">{villa1Preview.subtitle}</p>
+                    <h4 className="text-2xl sm:text-4xl font-serif italic">{villa1Preview.name}</h4>
                   </div>
-                  <div className="absolute top-10 right-10 bg-background/90 backdrop-blur-md px-6 py-3 border border-border/50">
-                    <p className="text-sm font-medium tracking-wide">From {priceOf(1, villa1Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
+                  <div className="absolute top-3 right-3 sm:top-10 sm:right-10 bg-background/90 backdrop-blur-md px-3 py-2 sm:px-6 sm:py-3 border border-border/50 max-w-[calc(100%-1.5rem)]">
+                    <p className="text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">From {priceOf(1, villa1Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
                   </div>
                 </div>
-                <p className="max-w-md text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-6">
+                <p className="max-w-md text-base sm:text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-4 sm:mb-6">
                   {villa1Preview.desc}
                 </p>
               </Link>
               <a
                 href="/api/calendar/consult-villa-1.ics"
                 download="pine-loft-villa-1-viewing.ics"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] font-bold text-accent border border-accent/40 px-5 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
+                className="inline-flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.25em] font-bold text-accent border border-accent/40 px-4 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
               >
-                <CalendarPlus size={14} />
-                Add Villa 1 Viewing to Calendar
+                <CalendarPlus size={14} className="shrink-0" />
+                <span className="text-left">Add Villa 1 Viewing to Calendar</span>
               </a>
             </motion.div>
 
@@ -518,10 +518,10 @@ export default function Home() {
               viewport={{ once: true }}
               transition={{ duration: 0.8, delay: 0.15 }}
               whileHover={{ y: -12 }}
-              className="group"
+              className="group min-w-0"
             >
               <Link href="/villa/2" className="block cursor-pointer">
-                <div className="relative aspect-[4/3] overflow-hidden mb-10 shadow-2xl">
+                <div className="relative aspect-[4/3] overflow-hidden mb-6 sm:mb-10 shadow-2xl">
                   <Image
                     src={villa2Preview.image}
                     alt="Villa No. 2"
@@ -529,25 +529,25 @@ export default function Home() {
                     className="object-cover transition-transform duration-700 group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-10 left-10 text-white">
-                    <p className="text-xs uppercase tracking-[0.4em] font-bold mb-4 text-accent">{villa2Preview.subtitle}</p>
-                    <h4 className="text-4xl font-serif italic">{villa2Preview.name}</h4>
+                  <div className="absolute bottom-4 left-4 sm:bottom-10 sm:left-10 text-white pr-4">
+                    <p className="text-[10px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.4em] font-bold mb-2 sm:mb-4 text-accent">{villa2Preview.subtitle}</p>
+                    <h4 className="text-2xl sm:text-4xl font-serif italic">{villa2Preview.name}</h4>
                   </div>
-                  <div className="absolute top-10 right-10 bg-background/90 backdrop-blur-md px-6 py-3 border border-border/50">
-                    <p className="text-sm font-medium tracking-wide">From {priceOf(2, villa2Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
+                  <div className="absolute top-3 right-3 sm:top-10 sm:right-10 bg-background/90 backdrop-blur-md px-3 py-2 sm:px-6 sm:py-3 border border-border/50 max-w-[calc(100%-1.5rem)]">
+                    <p className="text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">From {priceOf(2, villa2Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
                   </div>
                 </div>
-                <p className="max-w-md text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-6">
+                <p className="max-w-md text-base sm:text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-4 sm:mb-6">
                   {villa2Preview.desc}
                 </p>
               </Link>
               <a
                 href="/api/calendar/consult-villa-2.ics"
                 download="pine-loft-villa-2-viewing.ics"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] font-bold text-accent border border-accent/40 px-5 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
+                className="inline-flex items-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.15em] sm:tracking-[0.25em] font-bold text-accent border border-accent/40 px-4 py-3 hover:bg-accent hover:text-accent-foreground transition-all duration-300"
               >
-                <CalendarPlus size={14} />
-                Add Villa 2 Viewing to Calendar
+                <CalendarPlus size={14} className="shrink-0" />
+                <span className="text-left">Add Villa 2 Viewing to Calendar</span>
               </a>
             </motion.div>
           </div>
@@ -555,16 +555,17 @@ export default function Home() {
       </section>
 
         {/* Facilities Section */}
-        <section className="relative z-10 py-48 bg-background overflow-hidden">
+        <section className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background overflow-hidden">
           <motion.div 
             style={{ x: useTransform(scrollYProgress, [0.4, 1], [200, -200]) }}
-            className="absolute top-0 whitespace-nowrap opacity-[0.02] text-[25vw] font-bold select-none pointer-events-none"
+            className="absolute top-0 left-0 max-w-none whitespace-nowrap opacity-[0.02] text-[25vw] font-bold select-none pointer-events-none hidden md:block"
+            aria-hidden
           >
             LIFESTYLE • RECREATION • SERENITY • NATURE
           </motion.div>
           
-          <div className="container mx-auto px-8 relative z-10">
-            <div className="flex flex-col md:flex-row gap-12 justify-between items-end mb-32">
+          <div className="container mx-auto px-4 sm:px-8 relative z-10">
+            <div className="flex flex-col md:flex-row gap-8 sm:gap-12 justify-between items-start md:items-end mb-12 sm:mb-20 lg:mb-32">
               <motion.div 
                 initial={{ y: 40, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
@@ -572,21 +573,21 @@ export default function Home() {
                 transition={{ duration: 0.8 }}
                 className="max-w-2xl"
               >
-                <h3 className="text-xs tracking-[0.5em] uppercase opacity-40 font-bold mb-8">Facilities</h3>
-                <h2 className="text-6xl md:text-8xl font-serif leading-tight">Beyond the <br /> <span className="text-accent italic">Living Space</span></h2>
+                <h3 className="text-xs tracking-[0.3em] sm:tracking-[0.5em] uppercase opacity-40 font-bold mb-4 sm:mb-8">Facilities</h3>
+                <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif leading-tight">Beyond the <br /> <span className="text-accent italic">Living Space</span></h2>
               </motion.div>
               <motion.p 
                 initial={{ y: 20, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.8, delay: 0.2 }}
-                className="max-w-xs text-base font-light leading-relaxed opacity-50 pb-6"
+                className="max-w-xs text-sm sm:text-base font-light leading-relaxed opacity-50 pb-0 md:pb-6"
               >
                 Our property is designed for active relaxation. From cycling trails to gaming lounges, rediscover your pace.
               </motion.p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-12 lg:gap-16">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-12 lg:gap-16">
               {[
                 { title: "Cycling Trails", desc: "Explore the dewy mornings of Devanahalli on scenic trails.", img: "/images/ChatGPT-Image-Feb-5-2026-10_37_16-AM-1770276185397.png", icon: Bike },
                 { title: "PS5 / Xbox Gaming", desc: "Unwind with the latest gaming consoles and titles.", img: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?q=80&w=2070&auto=format&fit=crop", icon: Gamepad2 },
@@ -601,17 +602,17 @@ export default function Home() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-100px" }}
                   transition={{ duration: 0.8, delay: i * 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="group cursor-pointer"
+                  className="group cursor-pointer min-w-0"
                 >
-                  <div className="relative aspect-square overflow-hidden mb-10 shadow-2xl">
+                  <div className="relative aspect-square overflow-hidden mb-6 sm:mb-10 shadow-2xl">
                     <Image src={item.img} alt={item.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                    <div className="absolute top-6 left-6 w-12 h-12 bg-background/90 backdrop-blur-sm flex items-center justify-center">
+                    <div className="absolute top-4 left-4 sm:top-6 sm:left-6 w-10 h-10 sm:w-12 sm:h-12 bg-background/90 backdrop-blur-sm flex items-center justify-center">
                       <item.icon size={20} className="text-accent" />
                     </div>
                   </div>
-                  <h4 className="text-2xl font-serif mb-3 group-hover:text-accent transition-colors duration-300">{item.title}</h4>
-                  <p className="text-base font-light opacity-40 leading-relaxed">{item.desc}</p>
+                  <h4 className="text-xl sm:text-2xl font-serif mb-2 sm:mb-3 group-hover:text-accent transition-colors duration-300">{item.title}</h4>
+                  <p className="text-sm sm:text-base font-light opacity-40 leading-relaxed">{item.desc}</p>
                 </motion.div>
               ))}
             </div>
@@ -619,29 +620,29 @@ export default function Home() {
         </section>
 
       {/* Location Section - Second Last */}
-      <section id="location" className="relative z-10 py-48 bg-card">
-        <div className="container mx-auto px-8">
+      <section id="location" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-card overflow-x-hidden">
+        <div className="container mx-auto px-4 sm:px-8">
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="text-center mb-32"
+            className="text-center mb-12 sm:mb-20 lg:mb-32"
           >
-            <p className="text-xs uppercase tracking-[0.5em] text-accent mb-6 font-bold">Our Location</p>
-            <h2 className="text-6xl md:text-8xl font-serif">Devanahalli, <span className="italic text-accent">Bengaluru</span></h2>
+            <p className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent mb-4 sm:mb-6 font-bold">Our Location</p>
+            <h2 className="text-3xl sm:text-5xl md:text-8xl font-serif px-2">Devanahalli, <span className="italic text-accent">Bengaluru</span></h2>
           </motion.div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-24 mb-48">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 sm:gap-16 lg:gap-24 mb-16 sm:mb-24 lg:mb-48">
             <motion.div
               initial={{ opacity: 0, x: -40 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
-              className="space-y-12"
+              className="space-y-8 sm:space-y-12 min-w-0"
             >
-              <h3 className="text-5xl font-serif leading-tight">Where Nature Meets <br /><span className="text-accent italic">Convenience</span></h3>
-              <div className="space-y-8 text-xl font-light opacity-60 leading-relaxed max-w-xl">
+              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-serif leading-tight">Where Nature Meets <br /><span className="text-accent italic">Convenience</span></h3>
+              <div className="space-y-6 sm:space-y-8 text-base sm:text-xl font-light opacity-60 leading-relaxed max-w-xl">
                 <p>
                   The Pine Loft is situated within Orchid Nirvana, a thoughtfully planned residential community 
                   in Devanahalli&apos;s North Campus Road. Surrounded by curated gardens and pine groves, our villas 
@@ -653,9 +654,9 @@ export default function Home() {
                   Devanahalli town, with its 500-year-old fort, is just around the corner.
                 </p>
               </div>
-              <div className="p-12 bg-background/50 border border-border/50 backdrop-blur-sm">
-                <p className="text-xs font-bold uppercase tracking-[0.3em] mb-6 opacity-40">Full Address</p>
-                <p className="text-xl font-light leading-relaxed">
+              <div className="p-6 sm:p-12 bg-background/50 border border-border/50 backdrop-blur-sm">
+                <p className="text-xs font-bold uppercase tracking-[0.3em] mb-4 sm:mb-6 opacity-40">Full Address</p>
+                <p className="text-base sm:text-xl font-light leading-relaxed break-words">
                   Plot no. 22, Orchid Nirvana, Cambridge North Campus Rd, Devanahalli, Bengaluru, Karnataka 562110
                 </p>
               </div>
@@ -666,7 +667,7 @@ export default function Home() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.8 }}
-              className="space-y-8"
+              className="space-y-4 sm:space-y-8 min-w-0"
             >
               {[
                 { icon: Plane, label: "From Airport", desc: "15 minutes via NH44. Head towards Devanahalli town." },
@@ -676,21 +677,21 @@ export default function Home() {
                 <motion.div 
                   key={i}
                   whileHover={{ x: 10, backgroundColor: "rgba(var(--accent), 0.02)" }}
-                  className="flex items-start gap-8 p-10 bg-background border border-border/50 transition-all cursor-default group"
+                  className="flex items-start gap-4 sm:gap-8 p-5 sm:p-10 bg-background border border-border/50 transition-all cursor-default group"
                 >
-                  <div className="w-16 h-16 flex items-center justify-center bg-accent/5 group-hover:bg-accent transition-colors duration-500">
-                    <item.icon className="text-accent group-hover:text-accent-foreground transition-colors duration-500" size={28} />
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center bg-accent/5 group-hover:bg-accent transition-colors duration-500">
+                    <item.icon className="text-accent group-hover:text-accent-foreground transition-colors duration-500" size={24} />
                   </div>
-                  <div>
-                    <h4 className="text-2xl font-serif mb-2 group-hover:text-accent transition-colors duration-500">{item.label}</h4>
-                    <p className="text-base opacity-50 font-light leading-relaxed">{item.desc}</p>
+                  <div className="min-w-0">
+                    <h4 className="text-xl sm:text-2xl font-serif mb-2 group-hover:text-accent transition-colors duration-500">{item.label}</h4>
+                    <p className="text-sm sm:text-base opacity-50 font-light leading-relaxed">{item.desc}</p>
                   </div>
                 </motion.div>
               ))}
             </motion.div>
           </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {nearbyAttractions.map((attraction, i) => (
                 <motion.div
                   key={i}
@@ -698,7 +699,7 @@ export default function Home() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: i * 0.1 }}
-                  className="bg-background border border-border/50 group hover:border-accent/30 transition-all duration-500 overflow-hidden"
+                  className="bg-background border border-border/50 group hover:border-accent/30 transition-all duration-500 overflow-hidden min-w-0"
                 >
                   <div className="relative h-48 overflow-hidden">
                     <Image 
@@ -708,8 +709,8 @@ export default function Home() {
                       className="object-cover transition-transform duration-700 group-hover:scale-110" 
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
-                      <div className="w-10 h-10 bg-background/90 backdrop-blur-sm flex items-center justify-center">
+                    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+                      <div className="w-10 h-10 shrink-0 bg-background/90 backdrop-blur-sm flex items-center justify-center">
                         <attraction.icon size={18} className="text-accent" />
                       </div>
                       <div className="text-right text-white">
@@ -720,8 +721,8 @@ export default function Home() {
                       </div>
                     </div>
                   </div>
-                  <div className="p-8">
-                    <h4 className="text-xl font-serif mb-3 group-hover:text-accent transition-colors duration-500">{attraction.name}</h4>
+                  <div className="p-5 sm:p-8">
+                    <h4 className="text-lg sm:text-xl font-serif mb-3 group-hover:text-accent transition-colors duration-500">{attraction.name}</h4>
                     <p className="text-sm font-light opacity-50 leading-relaxed">{attraction.description}</p>
                   </div>
                 </motion.div>
@@ -731,20 +732,20 @@ export default function Home() {
       </section>
 
       {/* Testimonials Section - Last Section */}
-      <section id="testimonials" className="relative z-10 py-48 bg-background">
-        <div className="container mx-auto px-8">
+      <section id="testimonials" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background overflow-x-hidden">
+        <div className="container mx-auto px-4 sm:px-8">
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="text-center mb-32"
+            className="text-center mb-12 sm:mb-20 lg:mb-32"
           >
-            <p className="text-xs uppercase tracking-[0.5em] text-accent mb-6 font-bold">Guest Voices</p>
-            <h2 className="text-6xl md:text-8xl font-serif">Stories of <span className="italic text-accent">Serenity</span></h2>
+            <p className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent mb-4 sm:mb-6 font-bold">Guest Voices</p>
+            <h2 className="text-3xl sm:text-5xl md:text-8xl font-serif px-2">Stories of <span className="italic text-accent">Serenity</span></h2>
           </motion.div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-32">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 md:gap-8 mb-16 sm:mb-24 lg:mb-32">
               {guestStats.map((stat, i) => (
                 <motion.div
                   key={i}
@@ -752,25 +753,25 @@ export default function Home() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
-                  className="bg-card p-12 border border-border/50 text-center hover:border-accent/30 transition-all duration-500 shadow-sm"
+                  className="bg-card p-4 sm:p-8 md:p-12 border border-border/50 text-center hover:border-accent/30 transition-all duration-500 shadow-sm min-w-0"
                 >
-                  <p className="text-5xl font-serif text-accent mb-3">{stat.value}</p>
-                  <p className="text-[10px] uppercase tracking-[0.3em] opacity-40 font-bold">{stat.label}</p>
+                  <p className="text-2xl sm:text-4xl md:text-5xl font-serif text-accent mb-2 sm:mb-3 break-words">{stat.value}</p>
+                  <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.3em] opacity-40 font-bold leading-snug">{stat.label}</p>
                 </motion.div>
               ))}
             </div>
 
             {/* Google Reviews - Elfsight Widget */}
-              <div className="mb-32">
-                <div className="elfsight-app-e2948864-f14e-4004-9fb8-53d4cb707e41" data-elfsight-app-lazy></div>
+              <div className="mb-16 sm:mb-32 overflow-x-hidden max-w-full">
+                <div className="elfsight-app-e2948864-f14e-4004-9fb8-53d4cb707e41 max-w-full" data-elfsight-app-lazy></div>
               </div>
           </div>
         </section>
 
       {/* Footer */}
-      <footer className="relative z-10 bg-background border-t border-foreground/10 py-24">
-        <div className="container mx-auto px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+      <footer className="relative z-10 bg-background border-t border-foreground/10 py-16 sm:py-24 pb-28 sm:pb-24">
+        <div className="container mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 sm:gap-16">
             <motion.div 
               initial={{ y: 20, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
@@ -797,13 +798,13 @@ export default function Home() {
                 <div className="space-y-4">
                   <h5 className="text-xs uppercase tracking-widest font-bold opacity-30">Contact Us</h5>
                   <div className="space-y-3">
-                    <a href="tel:+919845326027" className="flex items-center gap-3 text-lg font-light hover:text-accent transition-colors group">
-                      <Phone size={18} className="text-accent" />
-                      <span className="underline underline-offset-8">+91 98453 26027</span>
+                    <a href="tel:+919845326027" className="flex items-center gap-3 text-base sm:text-lg font-light hover:text-accent transition-colors group min-w-0">
+                      <Phone size={18} className="text-accent shrink-0" />
+                      <span className="underline underline-offset-8 break-all">+91 98453 26027</span>
                     </a>
-                    <a href="mailto:thepineloftblr@gmail.com" className="flex items-center gap-3 text-lg font-light hover:text-accent transition-colors group">
-                      <Mail size={18} className="text-accent" />
-                      <span className="underline underline-offset-8">thepineloftblr@gmail.com</span>
+                    <a href="mailto:thepineloftblr@gmail.com" className="flex items-center gap-3 text-base sm:text-lg font-light hover:text-accent transition-colors group min-w-0">
+                      <Mail size={18} className="text-accent shrink-0" />
+                      <span className="underline underline-offset-8 break-all">thepineloftblr@gmail.com</span>
                     </a>
                   </div>
                 </div>
@@ -821,7 +822,7 @@ export default function Home() {
                 </div>
             </motion.div>
           </div>
-          <div className="mt-24 pt-8 border-t border-foreground/5 flex justify-between items-center text-[10px] uppercase tracking-widest opacity-30">
+          <div className="mt-12 sm:mt-24 pt-8 border-t border-foreground/5 flex flex-col sm:flex-row gap-2 justify-between items-start sm:items-center text-[10px] uppercase tracking-widest opacity-30">
             <span>© 2024 The Pine Loft</span>
             <span>Made with Serenity</span>
           </div>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Users, Loader2, CheckCircle2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSiteSettings } from "@/lib/use-site-settings";
-import { computeStay, lowestRate } from "@/lib/pricing-calc";
+import { computeStay, formatCompactInr, formatInr, lowestRate, nightlyRate } from "@/lib/pricing-calc";
 import { whatsappUrl } from "@/lib/phone";
 import { format, differenceInDays, eachDayOfInterval, parseISO, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay, isBefore, isAfter, addDays } from "date-fns";
 
@@ -186,9 +186,9 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     return (
         <div 
           ref={calendarRef}
-          className="absolute top-full left-0 mt-2 bg-card border border-border shadow-xl z-50 p-5 min-w-[300px] w-[calc(100vw-3rem)] max-w-[340px]"
+          className="absolute top-full left-0 right-0 mt-2 bg-card border border-border shadow-xl z-50 p-3 sm:p-4 w-full max-w-[380px] min-w-0"
         >
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3">
           <button
             type="button"
             onClick={(e) => {
@@ -216,9 +216,9 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
           </button>
         </div>
 
-          <div className="grid grid-cols-7 gap-0.5 mb-2">
+          <div className="grid grid-cols-7 gap-0.5 mb-1">
             {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(dayName => (
-              <div key={dayName} className="text-[11px] text-center text-muted-foreground font-medium py-1.5">
+              <div key={dayName} className="text-[10px] text-center text-muted-foreground font-medium py-1">
                 {dayName}
               </div>
             ))}
@@ -235,6 +235,9 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               const isInRange = checkIn && checkOut && 
                                isAfter(dayDate, parseISO(checkIn)) && 
                                isBefore(dayDate, parseISO(checkOut));
+              const dayKey = format(dayDate, 'yyyy-MM-dd');
+              const dayPrice = villaPricing ? nightlyRate(villaPricing, dayKey) : pricePerNight;
+              const showPrice = isCurrentMonth && !isBooked && !isBefore(dayDate, new Date(new Date().setHours(0, 0, 0, 0)));
 
               return (
                 <button
@@ -247,7 +250,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                     if (!disabled) handleDateSelect(dayDate, isCheckOut);
                   }}
                     className={`
-                      p-2.5 text-sm text-center transition-all relative rounded-sm
+                      flex flex-col items-center justify-start gap-0.5 min-h-[46px] sm:min-h-[52px] px-0.5 py-1 text-center transition-all relative rounded-sm min-w-0
                       ${!isCurrentMonth ? 'text-muted-foreground/30' : ''}
                       ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'}
                       ${isBooked ? 'bg-red-500/20 text-red-400 line-through' : ''}
@@ -255,14 +258,25 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                       ${isInRange ? 'bg-accent/20' : ''}
                     `}
                 >
-                  {format(dayDate, 'd')}
+                  <span className="text-xs sm:text-sm leading-none">{format(dayDate, 'd')}</span>
+                  {showPrice ? (
+                    <span
+                      className={`text-[8px] sm:text-[9px] leading-none font-medium tracking-tight ${
+                        isSelected ? 'text-accent-foreground/90' : 'text-accent'
+                      }`}
+                    >
+                      {formatCompactInr(dayPrice)}
+                    </span>
+                  ) : (
+                    <span className="text-[8px] sm:text-[9px] leading-none opacity-0">·</span>
+                  )}
                 </button>
               );
             })
           ))}
         </div>
 
-          <div className="mt-4 pt-3 border-t border-border flex items-center gap-5 text-[11px]">
+          <div className="mt-3 pt-3 border-t border-border flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] sm:text-[11px]">
             <div className="flex items-center gap-2">
               <div className="w-3.5 h-3.5 bg-red-500/20 rounded-sm"></div>
               <span className="text-muted-foreground">Booked</span>
@@ -271,6 +285,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
               <div className="w-3.5 h-3.5 bg-accent rounded-sm"></div>
               <span className="text-muted-foreground">Selected</span>
             </div>
+            <span className="text-muted-foreground">Prices are per night</span>
           </div>
       </div>
     );
@@ -375,10 +390,11 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   }
 
   return (
-      <div className="bg-card p-6 lg:p-8 space-y-5 border border-border sticky top-32">
+      <div className="bg-card p-4 sm:p-6 lg:p-8 space-y-5 border border-border w-full min-w-0 max-w-full overflow-hidden">
         <div className="pb-4 border-b border-border">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Price per night</p>
-          <p className="text-3xl lg:text-4xl font-serif">₹{nightlyFrom.toLocaleString()}<span className="text-base font-light opacity-60">/night</span></p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">From / night</p>
+          <p className="text-3xl lg:text-4xl font-serif">{formatInr(nightlyFrom)}<span className="text-base font-light opacity-60">/night</span></p>
+          <p className="text-[10px] text-muted-foreground mt-1">Live admin rates - may vary by date</p>
         </div>
 
         <div className="space-y-4">
@@ -470,13 +486,15 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
       {totalPrice > 0 && (
         <div className="flex justify-between items-center py-3 border-t border-b border-border border-dashed">
           <span className="text-sm font-medium">Total Price</span>
-          <span className="text-xl font-serif text-accent">₹{totalPrice.toLocaleString()}</span>
+          <span className="text-xl font-serif text-accent">{formatInr(totalPrice)}</span>
         </div>
       )}
       {totalPrice > 0 && stay && (
         <p className="text-[10px] text-muted-foreground -mt-2">
           {stay.nights} night{stay.nights > 1 ? "s" : ""}
-          {ratesVary ? ` · average ₹${stay.average.toLocaleString()}/night (rates vary by date)` : ` × ₹${stay.average.toLocaleString()}`}
+          {ratesVary
+            ? ` · average ${formatInr(stay.average)}/night (rates vary by date)`
+            : ` × ${formatInr(stay.average)}`}
         </p>
       )}
 

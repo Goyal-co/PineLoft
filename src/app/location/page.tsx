@@ -92,18 +92,19 @@ const localHighlights = [
 
 export default function LocationPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <nav className="fixed top-0 z-50 w-full px-8 py-6 bg-background/80 backdrop-blur-md border-b border-border/50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 text-foreground hover:text-accent transition-colors">
+    <div className="min-h-screen bg-background overflow-x-hidden">
+      <nav className="fixed top-0 z-50 w-full px-4 sm:px-8 py-4 sm:py-6 bg-background/80 backdrop-blur-md border-b border-border/50">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 min-w-0">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 text-foreground hover:text-accent transition-colors shrink-0">
             <ArrowLeft size={20} />
-            <span className="text-sm uppercase tracking-widest">Back to Home</span>
+            <span className="text-xs sm:text-sm uppercase tracking-widest hidden sm:inline">Back to Home</span>
+            <span className="text-xs uppercase tracking-widest sm:hidden">Home</span>
           </Link>
-          <div className="text-xl font-bold tracking-[0.2em] uppercase">The Pine Loft</div>
+          <div className="text-sm sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase truncate">The Pine Loft</div>
         </div>
       </nav>
 
-      <section className="relative h-[70vh] overflow-hidden">
+      <section className="relative h-[60vh] sm:h-[70vh] overflow-hidden">
         <motion.div
           initial={{ scale: 1.1, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -114,17 +115,17 @@ export default function LocationPage() {
             src="https://images.unsplash.com/photo-1596176530529-78163a4f7af2?q=80&w=2071&auto=format&fit=crop"
             alt="Devanahalli landscape"
             fill
-            className="object-cover brightness-[0.4]"
+            className="object-cover brightness-[0.35]"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-transparent to-background" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/20 to-background" />
         </motion.div>
 
-        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-8 pt-20">
+        <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4 sm:px-8 pt-20 text-white">
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="text-xs uppercase tracking-[0.4em] text-accent mb-4"
+            className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.4em] text-accent mb-4"
           >
             Our Location
           </motion.p>
@@ -132,15 +133,15 @@ export default function LocationPage() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="text-5xl md:text-7xl font-serif mb-6"
+            className="text-3xl sm:text-5xl md:text-7xl font-serif mb-4 sm:mb-6 px-2"
           >
             Devanahalli, <span className="italic text-accent">Bengaluru</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.7 }}
+            animate={{ opacity: 0.85 }}
             transition={{ delay: 0.5 }}
-            className="text-lg font-light max-w-2xl"
+            className="text-sm sm:text-lg font-light max-w-2xl px-2"
           >
             Nestled in the historic township of Devanahalli, just minutes from Bangalore International Airport, 
             The Pine Loft offers the perfect blend of accessibility and escape.
@@ -148,17 +149,17 @@ export default function LocationPage() {
         </div>
       </section>
 
-      <main className="max-w-7xl mx-auto px-8 py-24">
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-12 sm:py-24 pb-28 sm:pb-24">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="grid grid-cols-1 lg:grid-cols-2 gap-16 mb-32"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-16 mb-16 sm:mb-32 w-full"
         >
-          <div>
-            <h2 className="text-4xl font-serif mb-8">Where Nature Meets <span className="text-accent italic">Convenience</span></h2>
-            <div className="space-y-6 text-lg font-light opacity-70 leading-relaxed">
+          <div className="min-w-0 w-full">
+            <h2 className="text-3xl sm:text-4xl font-serif mb-6 sm:mb-8">Where Nature Meets <span className="text-accent italic">Convenience</span></h2>
+            <div className="space-y-6 text-base sm:text-lg font-light opacity-70 leading-relaxed">
               <p>
                 The Pine Loft is situated within Orchid Nirvana, a thoughtfully planned residential community 
                 in Devanahalli&apos;s North Campus Road. Surrounded by curated gardens and pine groves, our villas 
@@ -182,46 +183,37 @@ export default function LocationPage() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.2 }}
-            className="bg-card border border-border p-8"
+            className="bg-card border border-border p-4 sm:p-8 min-w-0 w-full max-w-full overflow-hidden"
           >
-            <div className="flex items-center gap-3 mb-8">
-              <MapPin className="text-accent" size={24} />
-              <h3 className="text-xl font-serif">Getting Here</h3>
+            <div className="flex items-center gap-3 mb-6 sm:mb-8">
+              <MapPin className="text-accent shrink-0" size={24} />
+              <h3 className="text-lg sm:text-xl font-serif">Getting Here</h3>
             </div>
 
-            <div className="space-y-6">
-              <motion.div 
-                whileHover={{ x: 10 }}
-                className="flex items-start gap-4 p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default"
-              >
-                <Plane className="text-accent mt-1" size={20} />
-                <div>
+            <div className="space-y-4 sm:space-y-6">
+              <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default">
+                <Plane className="text-accent mt-1 shrink-0" size={20} />
+                <div className="min-w-0">
                   <h4 className="font-medium mb-1">From Airport</h4>
                   <p className="text-sm opacity-60">15 minutes via NH44. Head towards Devanahalli town, take North Campus Road.</p>
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div 
-                whileHover={{ x: 10 }}
-                className="flex items-start gap-4 p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default"
-              >
-                <Train className="text-accent mt-1" size={20} />
-                <div>
+              <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default">
+                <Train className="text-accent mt-1 shrink-0" size={20} />
+                <div className="min-w-0">
                   <h4 className="font-medium mb-1">From Bangalore City Railway Station</h4>
                   <p className="text-sm opacity-60">45 minutes via Bellary Road (NH7). Airport metro line coming soon.</p>
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div 
-                whileHover={{ x: 10 }}
-                className="flex items-start gap-4 p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default"
-              >
-                <Car className="text-accent mt-1" size={20} />
-                <div>
+              <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default">
+                <Car className="text-accent mt-1 shrink-0" size={20} />
+                <div className="min-w-0">
                   <h4 className="font-medium mb-1">From MG Road / City Center</h4>
                   <p className="text-sm opacity-60">50-60 minutes depending on traffic. Best route via Hebbal flyover.</p>
                 </div>
-              </motion.div>
+              </div>
             </div>
 
             <div className="mt-8 p-6 bg-accent/5 border border-accent/20">
@@ -241,12 +233,12 @@ export default function LocationPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="mb-32"
+          className="mb-16 sm:mb-32"
         >
-          <div className="flex flex-col md:flex-row justify-between items-end mb-12">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 sm:mb-12 gap-4">
             <div>
-              <h3 className="text-xs uppercase tracking-[0.4em] opacity-50 mb-4">Explore the Area</h3>
-              <h2 className="text-4xl font-serif">Nearby <span className="text-accent italic">Attractions</span></h2>
+              <h3 className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.4em] opacity-50 mb-4">Explore the Area</h3>
+              <h2 className="text-3xl sm:text-4xl font-serif">Nearby <span className="text-accent italic">Attractions</span></h2>
             </div>
             <p className="text-sm opacity-50 max-w-xs mt-4 md:mt-0">
               From ancient temples to modern shopping, discover what lies beyond our gates.
@@ -290,10 +282,10 @@ export default function LocationPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="mb-32"
+          className="mb-16 sm:mb-32"
         >
-          <h3 className="text-xs uppercase tracking-[0.4em] opacity-50 mb-4">Local Highlights</h3>
-          <h2 className="text-4xl font-serif mb-12">Discover <span className="text-accent italic">Devanahalli</span></h2>
+          <h3 className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.4em] opacity-50 mb-4">Local Highlights</h3>
+          <h2 className="text-3xl sm:text-4xl font-serif mb-8 sm:mb-12">Discover <span className="text-accent italic">Devanahalli</span></h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {localHighlights.map((highlight, i) => (
@@ -321,11 +313,11 @@ export default function LocationPage() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="mb-32"
+          className="mb-16 sm:mb-32"
         >
-          <div className="flex items-center gap-3 mb-12">
-            <Utensils className="text-accent" size={24} />
-            <h2 className="text-3xl font-serif">Dining Nearby</h2>
+          <div className="flex items-center gap-3 mb-8 sm:mb-12">
+            <Utensils className="text-accent shrink-0" size={24} />
+            <h2 className="text-2xl sm:text-3xl font-serif">Dining Nearby</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -358,11 +350,11 @@ export default function LocationPage() {
           transition={{ duration: 0.8 }}
           className="relative overflow-hidden"
         >
-          <div className="bg-card border border-border p-12 md:p-16">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-              <div>
-                <h3 className="text-xs uppercase tracking-[0.4em] opacity-50 mb-4">Climate & Best Time</h3>
-                <h2 className="text-4xl font-serif mb-6">When to <span className="text-accent italic">Visit</span></h2>
+          <div className="bg-card border border-border p-6 sm:p-12 md:p-16">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 items-center">
+              <div className="min-w-0">
+                <h3 className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.4em] opacity-50 mb-4">Climate & Best Time</h3>
+                <h2 className="text-3xl sm:text-4xl font-serif mb-6">When to <span className="text-accent italic">Visit</span></h2>
                 <div className="space-y-4 text-sm font-light opacity-70 leading-relaxed">
                   <p>
                     Devanahalli enjoys Bangalore&apos;s pleasant climate year-round, with temperatures 

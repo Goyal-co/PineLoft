@@ -9,7 +9,7 @@ import { computeStay, WEEKDAY_NAMES, type VillaPricing } from "@/lib/pricing-cal
 import { formatWhatsapp } from "@/lib/phone";
 
 type Villa = { id: string; name: string };
-type Settings = { whatsapp: string; pricing: Record<string, VillaPricing> };
+type Settings = { whatsapp: string; whatsappMessage: string; pricing: Record<string, VillaPricing> };
 
 const input = "w-full border border-neutral-200 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-neutral-900 bg-white";
 const label = "block text-[10px] uppercase tracking-widest text-neutral-400 font-bold mb-1.5";
@@ -24,7 +24,11 @@ async function save(body: Record<string, unknown>): Promise<Settings> {
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error || "Could not save");
-  return { whatsapp: json.whatsapp, pricing: json.pricing };
+  return {
+    whatsapp: json.whatsapp,
+    whatsappMessage: json.whatsappMessage || "",
+    pricing: json.pricing,
+  };
 }
 
 function VillaPricingCard({
@@ -80,19 +84,41 @@ function VillaPricingCard({
         <IndianRupee size={22} className="text-accent" />
         <div>
           <h3 className="text-xl font-serif">{villa.name} pricing</h3>
-          <p className="text-sm text-neutral-400">Price per night. The most specific price wins: date range → weekday → base.</p>
+          <p className="text-sm text-neutral-400">
+            Priority for each night: special date range → weekday price → default price.
+          </p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="rounded-xl border border-accent/20 bg-accent/5 p-4 sm:p-5 space-y-3">
         <div>
-          <label className={label}>Base price per night (₹)</label>
-          <input type="number" min="1" className={input} value={base} onChange={(e) => setBase(e.target.value)} />
+          <label className={label}>Default price per night (₹) — required</label>
+          <input
+            type="number"
+            min="1"
+            className={input}
+            value={base}
+            onChange={(e) => setBase(e.target.value)}
+            placeholder="e.g. 12500"
+          />
+          <p className="text-[11px] text-neutral-500 mt-2 leading-relaxed">
+            Used on the website and in the calendar for any date that does not have a weekday price or a special date-range price.
+            Guests always see a rate for every available night.
+          </p>
         </div>
+        {Number(base) > 0 ? (
+          <p className="text-sm text-neutral-600">
+            Fallback tonight: <span className="font-serif text-accent text-lg">₹{Number(base).toLocaleString("en-IN")}</span>
+            <span className="text-neutral-400"> / night</span>
+          </p>
+        ) : null}
       </div>
 
       <div>
-        <p className={label}>Weekly pattern (optional) — leave blank to use the base price</p>
+        <p className={label}>Weekday prices (optional)</p>
+        <p className="text-[11px] text-neutral-400 mb-3">
+          Leave a day blank to use the default price above. Example: set Fri/Sat higher for weekends only.
+        </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {WEEK_ORDER.map((d) => (
             <div key={d}>
@@ -100,7 +126,7 @@ function VillaPricingCard({
               <input
                 type="number"
                 min="0"
-                placeholder={base || "base"}
+                placeholder={base ? `Default ${base}` : "Default"}
                 className={input}
                 value={weekdays[d]}
                 onChange={(e) => setWeekdays((prev) => prev.map((v, i) => (i === d ? e.target.value : v)))}
@@ -112,19 +138,20 @@ function VillaPricingCard({
       </div>
 
       <Button
-        disabled={busy}
+        disabled={busy || !(Number(base) > 0)}
         onClick={() =>
-          run({ type: "pricing", base_price: Number(base), weekday_prices: weekdays.map((v) => (v === "" ? null : Number(v))) }, "Pricing saved")
+          run({ type: "pricing", base_price: Number(base), weekday_prices: weekdays.map((v) => (v === "" ? null : Number(v))) }, "Default & weekly prices saved")
         }
       >
-        Save base &amp; weekly prices
+        Save default &amp; weekly prices
       </Button>
 
       <div className="border-t border-neutral-100 pt-6 space-y-4">
         <div>
-          <h4 className="font-serif text-lg">Day-wise, week-wise &amp; monthly prices</h4>
+          <h4 className="font-serif text-lg">Special prices (day / week / month / range)</h4>
           <p className="text-sm text-neutral-400">
-            Set a price for a single day, a week, a whole month, or any date range (e.g. festivals, peak season). Both dates are included.
+            Optional. Only for dates that should differ from the default or weekday price (festivals, peak season).
+            Dates you leave out keep using the default price.
           </p>
         </div>
 
@@ -232,6 +259,7 @@ function VillaPricingCard({
 export default function AdminSettings({ villas }: { villas: Villa[] }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [whatsapp, setWhatsapp] = useState("");
+  const [whatsappMessage, setWhatsappMessage] = useState("");
   const [savingWa, setSavingWa] = useState(false);
 
   useEffect(() => {
@@ -239,8 +267,13 @@ export default function AdminSettings({ villas }: { villas: Villa[] }) {
       .then((res) => res.json())
       .then((json) => {
         if (json.error) throw new Error(json.error);
-        setSettings({ whatsapp: json.whatsapp, pricing: json.pricing });
+        setSettings({
+          whatsapp: json.whatsapp,
+          whatsappMessage: json.whatsappMessage || "",
+          pricing: json.pricing,
+        });
         setWhatsapp(formatWhatsapp(json.whatsapp));
+        setWhatsappMessage(json.whatsappMessage || "");
       })
       .catch((error) => toast.error(error.message || "Could not load settings"));
   }, []);
@@ -253,28 +286,50 @@ export default function AdminSettings({ villas }: { villas: Villa[] }) {
         <div className="flex items-center gap-3 mb-6">
           <MessageCircle size={22} className="text-accent" />
           <div>
-            <h3 className="text-xl font-serif">WhatsApp number</h3>
+            <h3 className="text-xl font-serif">WhatsApp</h3>
             <p className="text-sm text-neutral-400">
-              Used by the floating WhatsApp button, the booking confirmation screen, and shared in every email to guests and admin.
+              Number for the floating button, booking confirmation, and emails. The initial message is auto-filled when a guest opens the chat.
             </p>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 max-w-xl">
-          <input
-            className={input}
-            value={whatsapp}
-            placeholder="+91 96866 02879"
-            onChange={(e) => setWhatsapp(e.target.value)}
-          />
+        <div className="space-y-4 max-w-xl">
+          <div>
+            <label className={label}>WhatsApp number</label>
+            <input
+              className={input}
+              value={whatsapp}
+              placeholder="+91 96866 02879"
+              onChange={(e) => setWhatsapp(e.target.value)}
+            />
+            <p className="text-[11px] text-neutral-400 mt-2">Include the country code (a plain 10-digit number is treated as +91).</p>
+          </div>
+          <div>
+            <label className={label}>Initial message</label>
+            <textarea
+              className={`${input} min-h-[96px] resize-y`}
+              value={whatsappMessage}
+              maxLength={500}
+              placeholder="Hi! I'm interested in staying at The Pine Loft..."
+              onChange={(e) => setWhatsappMessage(e.target.value)}
+            />
+            <p className="text-[11px] text-neutral-400 mt-2">
+              Prefills the guest&apos;s WhatsApp chat when they tap the floating button. {whatsappMessage.length}/500
+            </p>
+          </div>
           <Button
             disabled={savingWa}
             onClick={async () => {
               setSavingWa(true);
               try {
-                const next = await save({ type: "whatsapp", number: whatsapp });
+                const next = await save({
+                  type: "whatsapp",
+                  number: whatsapp,
+                  message: whatsappMessage,
+                });
                 setSettings(next);
                 setWhatsapp(formatWhatsapp(next.whatsapp));
-                toast.success("WhatsApp number saved");
+                setWhatsappMessage(next.whatsappMessage || "");
+                toast.success("WhatsApp settings saved");
               } catch (error: any) {
                 toast.error(error.message || "Could not save");
               } finally {
@@ -282,10 +337,9 @@ export default function AdminSettings({ villas }: { villas: Villa[] }) {
               }
             }}
           >
-            Save number
+            Save WhatsApp settings
           </Button>
         </div>
-        <p className="text-[11px] text-neutral-400 mt-2">Include the country code (a plain 10-digit number is treated as +91).</p>
       </div>
 
       {villas.map((villa) =>

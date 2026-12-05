@@ -59,10 +59,10 @@ export default function AddToCalendar({ villaNumber }: AddToCalendarProps) {
   ];
 
   return (
-    <div className="relative inline-block">
+    <div className="relative w-full sm:inline-block sm:w-auto">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-5 py-3 bg-accent text-accent-foreground text-xs uppercase tracking-widest font-medium hover:bg-accent/90 transition-colors"
+        className="flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-3 bg-accent text-accent-foreground text-xs uppercase tracking-widest font-medium hover:bg-accent/90 transition-colors"
       >
         <Calendar size={14} />
         Add to Calendar

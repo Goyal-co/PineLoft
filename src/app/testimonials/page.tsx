@@ -105,30 +105,31 @@ export default function TestimonialsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <nav className="fixed top-0 z-50 w-full px-8 py-6 bg-background/80 backdrop-blur-md border-b border-border/50">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 text-foreground hover:text-accent transition-colors">
+    <div className="min-h-screen bg-background overflow-x-hidden">
+      <nav className="fixed top-0 z-50 w-full px-4 sm:px-8 py-4 sm:py-6 bg-background/80 backdrop-blur-md border-b border-border/50">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3 min-w-0">
+          <Link href="/" className="flex items-center gap-2 sm:gap-3 text-foreground hover:text-accent transition-colors shrink-0">
             <ArrowLeft size={20} />
-            <span className="text-sm uppercase tracking-widest">Back to Home</span>
+            <span className="text-xs sm:text-sm uppercase tracking-widest hidden sm:inline">Back to Home</span>
+            <span className="text-xs uppercase tracking-widest sm:hidden">Home</span>
           </Link>
-          <div className="text-xl font-bold tracking-[0.2em] uppercase">The Pine Loft</div>
+          <div className="text-sm sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase truncate">The Pine Loft</div>
         </div>
       </nav>
 
-      <main className="pt-32 pb-24">
-        <div className="max-w-7xl mx-auto px-8">
+      <main className="pt-24 sm:pt-32 pb-28 sm:pb-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
-            className="text-center mb-20"
+            className="text-center mb-12 sm:mb-20"
           >
             <motion.p 
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="text-xs uppercase tracking-[0.4em] text-accent mb-4"
+              className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.4em] text-accent mb-4"
             >
               Guest Voices
             </motion.p>
@@ -136,7 +137,7 @@ export default function TestimonialsPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="text-5xl md:text-7xl font-serif mb-6"
+              className="text-3xl sm:text-5xl md:text-7xl font-serif mb-4 sm:mb-6 px-2"
             >
               Stories of <span className="italic text-accent">Serenity</span>
             </motion.h1>
@@ -144,7 +145,7 @@ export default function TestimonialsPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.6 }}
               transition={{ delay: 0.4 }}
-              className="text-lg font-light max-w-2xl mx-auto"
+              className="text-base sm:text-lg font-light max-w-2xl mx-auto"
             >
               Discover what our guests have to say about their experiences at The Pine Loft. 
               Each story is a testament to the tranquility and luxury that awaits you.
@@ -155,7 +156,7 @@ export default function TestimonialsPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-20"
+            className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-12 sm:mb-20"
           >
             {stats.map((stat, i) => (
               <motion.div
@@ -164,10 +165,10 @@ export default function TestimonialsPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.6 + i * 0.1 }}
                 whileHover={{ y: -5, scale: 1.02 }}
-                className="bg-card p-8 border border-border text-center hover:border-accent/50 transition-all duration-300"
+                className="bg-card p-4 sm:p-8 border border-border text-center hover:border-accent/50 transition-all duration-300 min-w-0"
               >
-                <p className="text-4xl font-serif text-accent mb-2">{stat.value}</p>
-                <p className="text-xs uppercase tracking-widest opacity-50">{stat.label}</p>
+                <p className="text-2xl sm:text-4xl font-serif text-accent mb-2 break-words">{stat.value}</p>
+                <p className="text-[9px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-widest opacity-50 leading-snug">{stat.label}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -208,10 +209,10 @@ export default function TestimonialsPage() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -50 }}
                 transition={{ duration: 0.5 }}
-                className="bg-card border border-border p-12 relative overflow-hidden"
+                className="bg-card border border-border p-5 sm:p-8 md:p-12 relative overflow-hidden"
               >
-                <Quote className="absolute top-8 right-8 text-accent/10" size={120} />
-                <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-12">
+                <Quote className="absolute top-4 right-4 sm:top-8 sm:right-8 text-accent/10" size={80} />
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-12">
                   <div className="flex flex-col items-center md:items-start">
                     <motion.div 
                       initial={{ scale: 0.8, opacity: 0 }}
@@ -334,7 +335,7 @@ export default function TestimonialsPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8 }}
-            className="mt-24 bg-accent/5 border border-accent/20 p-12 text-center"
+            className="mt-16 sm:mt-24 bg-accent/5 border border-accent/20 p-6 sm:p-12 text-center"
           >
             <h3 className="text-3xl font-serif mb-4">Share Your Experience</h3>
             <p className="text-lg font-light opacity-60 mb-8 max-w-xl mx-auto">

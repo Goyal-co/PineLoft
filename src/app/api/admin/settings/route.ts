@@ -5,6 +5,7 @@ import {
   deletePriceOverride,
   getPublicSettings,
   saveVillaPricing,
+  setWhatsappMessage,
   setWhatsappNumber,
 } from '@/lib/site-settings';
 
@@ -27,6 +28,11 @@ export async function PUT(req: NextRequest) {
 
     if (body.type === 'whatsapp') {
       await setWhatsappNumber(String(body.number || ''));
+      if (body.message != null) {
+        await setWhatsappMessage(String(body.message));
+      }
+    } else if (body.type === 'whatsapp_message') {
+      await setWhatsappMessage(String(body.message || ''));
     } else if (body.type === 'pricing') {
       const weekdays = Array.isArray(body.weekday_prices) ? body.weekday_prices : [];
       await saveVillaPricing(
