@@ -114,9 +114,38 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   const nightlyFrom = villaPricing ? lowestRate(villaPricing) : pricePerNight;
   const stay = villaPricing && checkIn && checkOut ? computeStay(villaPricing, checkIn, checkOut) : null;
   const ratesVary = !!stay && stay.rates.some((r) => r.price !== stay.rates[0].price);
+  // After dates are picked, the large price follows the stay: one night shows that day's rate, longer stays show the average.
+  const selectedNightRate =
+    checkIn && !checkOut
+      ? (villaPricing ? nightlyRate(villaPricing, checkIn) : pricePerNight)
+      : null;
+  const displayNightly =
+    stay && stay.nights > 0 ? stay.average : selectedNightRate ?? nightlyFrom;
+  const nightlyLabel =
+    stay && stay.nights > 1
+      ? "Avg / night"
+      : stay && stay.nights === 1
+        ? "This night"
+        : selectedNightRate
+          ? "This night"
+          : "From / night";
+  const nightlyHint =
+    stay && stay.nights > 0
+      ? ratesVary
+        ? "Average of the selected dates"
+        : `${stay.nights} night${stay.nights > 1 ? "s" : ""} at this rate`
+      : selectedNightRate
+        ? "Rate for the selected check-in date"
+        : "Live admin rates - may vary by date";
 
   const isDateBooked = (date: Date) => {
     return bookedDates.includes(format(date, 'yyyy-MM-dd'));
+  };
+
+  // Nights run from check-in up to, but not including, check-out. A booked arrival day can still be a checkout day.
+  const stayHasBookedNight = (start: Date, endExclusive: Date) => {
+    if (!isBefore(start, endExclusive)) return true;
+    return eachDayOfInterval({ start, end: addDays(endExclusive, -1) }).some((day) => isDateBooked(day));
   };
 
   const isDateDisabled = (date: Date, isCheckOut: boolean = false) => {
@@ -125,15 +154,16 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     
     // Past dates are disabled
     if (isBefore(date, today)) return true;
-    
-    // Booked dates are disabled
-    if (isDateBooked(date)) return true;
-    
-    // For checkout, dates before or equal to check-in are disabled
+
+    // Checkout may land on the next guest's arrival day; only the nights before it must be free.
     if (isCheckOut && checkIn) {
       const checkInDate = parseISO(checkIn);
-      if (isBefore(date, checkInDate) || isSameDay(date, checkInDate)) return true;
+      if (!isAfter(date, checkInDate)) return true;
+      return stayHasBookedNight(checkInDate, date);
     }
+    
+    // Check-in, and checkout before a check-in is chosen, cannot fall on a booked night
+    if (isDateBooked(date)) return true;
     
     return false;
   };
@@ -142,15 +172,10 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     const dateStr = format(date, 'yyyy-MM-dd');
     
     if (isCheckOut) {
-      // Check if any date between check-in and selected date is booked
-      if (checkIn) {
-        const start = parseISO(checkIn);
-        const datesInRange = eachDayOfInterval({ start, end: date });
-        const hasBookedDate = datesInRange.some(d => isDateBooked(d));
-        if (hasBookedDate) {
-          toast.error("Your selected range includes booked dates");
-          return;
-        }
+      // Checkout day itself may be booked; the stay is blocked only if a night before checkout is booked
+      if (checkIn && stayHasBookedNight(parseISO(checkIn), date)) {
+        toast.error("Your selected range includes booked dates");
+        return;
       }
       setCheckOut(dateStr);
       setShowCheckOutCalendar(false);
@@ -237,6 +262,8 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
             week.map((dayDate, dayIdx) => {
               const disabled = isDateDisabled(dayDate, isCheckOut);
               const isBooked = isDateBooked(dayDate);
+              // On the checkout calendar, a booked arrival day is selectable when the nights before it are free.
+              const showBooked = isBooked && !(isCheckOut && !disabled);
               const isCurrentMonth = isSameMonth(dayDate, currentMonth);
               const isSelected =
                 (checkIn && isSameDay(dayDate, parseISO(checkIn))) ||
@@ -248,7 +275,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                 isBefore(dayDate, parseISO(checkOut));
               const dayKey = format(dayDate, "yyyy-MM-dd");
               const dayPrice = villaPricing ? nightlyRate(villaPricing, dayKey) : pricePerNight;
-              const showPrice = isCurrentMonth && !isBooked && !isBefore(dayDate, today);
+              const showPrice = isCurrentMonth && !showBooked && !isBefore(dayDate, today);
 
               return (
                 <button
@@ -264,7 +291,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                     "box-border flex h-12 w-full min-w-0 flex-col items-center justify-center gap-0.5 bg-card px-0.5 text-center transition-colors",
                     !isCurrentMonth ? "text-muted-foreground/35" : "",
                     disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-accent/10",
-                    isBooked ? "bg-red-500/15 text-red-500 line-through" : "",
+                    showBooked ? "bg-red-500/15 text-red-500 line-through" : "",
                     isSelected ? "bg-accent text-accent-foreground hover:bg-accent" : "",
                     isInRange && !isSelected ? "bg-accent/15" : "",
                   ]
@@ -405,9 +432,9 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   return (
       <div className="bg-card p-4 sm:p-6 lg:p-8 space-y-5 border border-border w-full min-w-0 max-w-full">
         <div className="pb-4 border-b border-border">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">From / night</p>
-          <p className="text-3xl lg:text-4xl font-serif">{formatInr(nightlyFrom)}<span className="text-base font-light opacity-60">/night</span></p>
-          <p className="text-[10px] text-muted-foreground mt-1">Live admin rates - may vary by date</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">{nightlyLabel}</p>
+          <p className="text-3xl lg:text-4xl font-serif">{formatInr(displayNightly)}<span className="text-base font-light opacity-60">/night</span></p>
+          <p className="text-[10px] text-muted-foreground mt-1">{nightlyHint}</p>
         </div>
 
         <div className="space-y-4">
