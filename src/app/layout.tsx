@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   title: "The Pine Loft",
   description: "Serenity redefined. Luxury villas in Devanahalli, Bengaluru.",
   icons: {
-    icon: [{ url: "/logo.png", type: "image/png" }],
-    apple: [{ url: "/logo.png", type: "image/png" }],
+    icon: [{ url: "/images/logo-transparent.png", type: "image/png" }],
+    apple: [{ url: "/images/logo-transparent.png", type: "image/png" }],
   },
 };
 

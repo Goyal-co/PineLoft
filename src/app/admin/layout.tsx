@@ -11,8 +11,8 @@ export const metadata: Metadata = {
     title: 'Loft Admin',
   },
   icons: {
-    icon: [{ url: '/logo.png', type: 'image/png' }],
-    apple: [{ url: '/logo.png', type: 'image/png' }],
+    icon: [{ url: '/images/logo-transparent.png', type: 'image/png' }],
+    apple: [{ url: '/images/logo-transparent.png', type: 'image/png' }],
   },
 };
 
