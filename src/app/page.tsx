@@ -6,9 +6,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { 
-  ChevronRight, Wifi, Tv, Utensils, Coffee, MapPin, Clock, Plane, Train, 
+  ChevronRight, Wifi, Tv, Utensils, Coffee, MapPin, Clock, Plane, 
   Car, ShoppingBag, Trees, Building2, Landmark, Star, Quote, ChevronLeft,
-  Gamepad2, Flame, Waves, Puzzle, Bike, Phone, Mail
+  Gamepad2, Flame, Waves, Puzzle, Bike, Phone, Mail, Trophy
 } from "lucide-react";
 
 import ContactForm from "@/components/ContactForm";
@@ -29,7 +29,7 @@ const villa2Preview = {
   name: "Villa No. 2",
   subtitle: "Private Oasis",
   desc: "Contemporary design with sunset vistas",
-  image: "/images/DSC05877-resized-1766657893555.jpg",
+  image: "/images/villa-2-cover.jpg",
   price: "₹14,000",
   link: "/villa/2"
 };
@@ -66,6 +66,22 @@ const nearbyAttractions = [
     icon: Building2,
     description: "Historic birthplace of Tipu Sultan, dating back to 1501",
     image: "https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=2070&auto=format&fit=crop"
+  },
+  {
+    name: "Embassy International Riding School",
+    distance: "8 km",
+    time: "10 min",
+    icon: Trees,
+    description: "Professional equestrian training and riding experiences nearby",
+    image: "/images/embassy-international-riding-school.png"
+  },
+  {
+    name: "Centre for Sports Excellence",
+    distance: "8 km",
+    time: "10 min",
+    icon: Trophy,
+    description: "World-class sports facilities and training grounds at Stonehill",
+    image: "/images/centre-for-sports-excellence.png"
   },
   {
     name: "Elements Mall",
@@ -158,15 +174,15 @@ export default function Home() {
             <div className="flex items-center gap-3">
               {/* Pine Loft Logo */}
               <Image 
-                src="/images/image-1770218684062.png"
+                src="/images/logo-transparent.png"
                 alt="The Pine Loft"
-                  width={80}
-                  height={80}
-                  className="rounded-full w-12 h-12 md:w-20 md:h-20"
-                style={{ background: 'transparent' }}
+                width={80}
+                height={80}
+                className="w-14 h-14 md:w-20 md:h-20 object-contain"
+                priority
               />
             </div>
-        <div className="hidden md:flex gap-8 text-xs font-medium tracking-widest uppercase opacity-80">
+        <div className="hidden md:flex gap-4 lg:gap-8 text-xs font-medium tracking-widest uppercase opacity-80 shrink-0">
             <a href="#villas" className="hover:opacity-100 transition-opacity">Villas</a>
             <a href="#experience" className="hover:opacity-100 transition-opacity">Experience</a>
             <a href="#location" className="hover:opacity-100 transition-opacity">Location</a>
@@ -199,11 +215,11 @@ export default function Home() {
               className="absolute inset-0 w-full h-full"
             >
               <Image
-                src="https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=2070&auto=format&fit=crop"
-                alt="Forest Mountain Landscape"
+                src="/images/hero-aerial.jpg"
+                alt="The Pine Loft aerial view"
                 fill
                 priority
-                className="object-cover brightness-[0.4]"
+                className="object-cover object-center brightness-[0.4]"
               />
             </motion.div>
             {/* Subtle floating particles/mist effect */}
@@ -305,7 +321,7 @@ export default function Home() {
                     src={currentVilla.image}
                     alt={currentVilla.name}
                     fill
-                    className="object-cover transition-transform duration-[2s] group-hover:scale-105"
+                    className="object-cover object-center transition-transform duration-[2s] group-hover:scale-105"
                   />
                   <div className="absolute inset-0 ring-1 ring-inset ring-foreground/10" />
                 </div>
@@ -655,7 +671,6 @@ export default function Home() {
             >
               {[
                 { icon: Plane, label: "From Airport", desc: "15 minutes via NH44. Head towards Devanahalli town." },
-                { icon: Train, label: "From City Station", desc: "45 minutes via Bellary Road (NH7). Fast connections available." },
                 { icon: Car, label: "From City Center", desc: "50-60 minutes. Best route via Hebbal flyover." }
               ].map((item, i) => (
                 <motion.div 

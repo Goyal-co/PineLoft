@@ -90,6 +90,10 @@
   }
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  img, video {
+    max-width: 100%;
   }
 }
 

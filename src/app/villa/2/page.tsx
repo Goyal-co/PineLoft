@@ -15,7 +15,7 @@ const VILLA_ID = "2e959d55-8da9-46f1-8efa-e26d4a41b39f";
 const FALLBACK_RATE = 14000;
 
 const villa2Images = [
-  "/images/DSC05877-resized-1766657893555.jpg",
+  "/images/villa-2-cover.jpg",
   "/images/DSC05775-resized-1766657893563.jpg",
   "/images/DSC05838-resized-1766657893552.jpg",
   "/images/DSC05835-resized-1766657893555.jpg",
@@ -88,7 +88,7 @@ export default function Villa2Page() {
                   src={villa2Images[selectedImage]}
                   alt="Villa 2 Main"
                   fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute top-3 right-3 sm:top-6 sm:right-6 bg-background/90 backdrop-blur-md px-3 py-2 sm:px-5 sm:py-3 border border-border/50">
                   <p className="text-xs sm:text-sm font-medium tracking-wide">

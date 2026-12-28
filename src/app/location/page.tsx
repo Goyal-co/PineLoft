@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, MapPin, Clock, Plane, Train, Car, Coffee, ShoppingBag, Utensils, Trees, Building2, Landmark } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, Plane, Car, Coffee, ShoppingBag, Utensils, Trees, Building2, Landmark, Trophy } from "lucide-react";
 
 const nearbyAttractions = [
   {
@@ -33,6 +33,20 @@ const nearbyAttractions = [
     time: "8 min",
     icon: Building2,
     description: "Historic birthplace of Tipu Sultan, dating back to 1501"
+  },
+  {
+    name: "Embassy International Riding School",
+    distance: "8 km",
+    time: "10 min",
+    icon: Trees,
+    description: "Professional equestrian training and riding experiences nearby"
+  },
+  {
+    name: "Centre for Sports Excellence",
+    distance: "8 km",
+    time: "10 min",
+    icon: Trophy,
+    description: "World-class sports facilities and training grounds at Stonehill"
   },
   {
     name: "Elements Mall",
@@ -196,14 +210,6 @@ export default function LocationPage() {
                 <div className="min-w-0">
                   <h4 className="font-medium mb-1">From Airport</h4>
                   <p className="text-sm opacity-60">15 minutes via NH44. Head towards Devanahalli town, take North Campus Road.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 sm:gap-4 p-3 sm:p-4 bg-background/50 border border-border/50 hover:border-accent/30 transition-all cursor-default">
-                <Train className="text-accent mt-1 shrink-0" size={20} />
-                <div className="min-w-0">
-                  <h4 className="font-medium mb-1">From Bangalore City Railway Station</h4>
-                  <p className="text-sm opacity-60">45 minutes via Bellary Road (NH7). Airport metro line coming soon.</p>
                 </div>
               </div>
 

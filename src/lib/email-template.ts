@@ -20,9 +20,9 @@ export type MailKind = 'hold-admin' | 'hold-guest' | 'confirmed-admin' | 'confir
 
 const VILLA_IMAGES: Record<string, string> = {
   'Villa 1': '/images/DSC01435-1-resized-1766657865657.jpg',
-  'Villa 2': '/images/DSC05877-resized-1766657893555.jpg',
+  'Villa 2': '/images/villa-2-cover.jpg',
   'Villa No. 1': '/images/DSC01435-1-resized-1766657865657.jpg',
-  'Villa No. 2': '/images/DSC05877-resized-1766657893555.jpg',
+  'Villa No. 2': '/images/villa-2-cover.jpg',
 };
 
 function toGoogleDate(value: string) {
@@ -192,7 +192,7 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     <tr><td align="center">
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fbf8f2;border:1px solid #e7dfd2;">
         <tr><td align="center" style="background:#2d503e;padding:28px 24px 24px;">
-          <img src="${logo}" width="88" height="88" alt="The Pine Loft" style="display:block;border:0;border-radius:50%;background:#fbf8f2;" />
+          <img src="${logo}" width="112" height="112" alt="The Pine Loft" style="display:block;border:0;" />
           <p style="margin:16px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.28em;text-transform:uppercase;color:#f6f1e7;">The Pine Loft</p>
           <p style="margin:6px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;font-style:italic;color:#d7e3d4;">Serenity Redefined</p>
         </td></tr>

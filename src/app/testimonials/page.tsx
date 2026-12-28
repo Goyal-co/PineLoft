@@ -270,12 +270,12 @@ export default function TestimonialsPage() {
           >
             <div className="flex flex-col md:flex-row items-center justify-between mb-12">
               <h2 className="text-3xl font-serif mb-6 md:mb-0">All Reviews</h2>
-              <div className="flex gap-2 p-1 bg-card border border-border">
+              <div className="flex flex-wrap gap-2 p-1 bg-card border border-border w-full md:w-auto">
                 {["all", "Villa 1", "Villa 2"].map((f) => (
                   <button
                     key={f}
                     onClick={() => { setFilter(f as typeof filter); setActiveIndex(0); }}
-                    className={`px-6 py-2 text-xs uppercase tracking-widest transition-all ${
+                    className={`flex-1 md:flex-none px-3 sm:px-6 py-2 text-[10px] sm:text-xs uppercase tracking-widest whitespace-nowrap transition-all ${
                       filter === f ? "bg-accent text-accent-foreground" : "hover:bg-foreground/5"
                     }`}
                   >
