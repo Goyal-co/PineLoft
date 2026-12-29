@@ -54,6 +54,14 @@ async function setup() {
       [villaId, pricing.base_price]
     );
   }
+
+  // One-time change of the starting rate from ₹22,500 to ₹18,500. Later admin edits are left alone.
+  const migrated = await query(
+    `INSERT INTO site_settings (key, value) VALUES ('price_update_18500', 'done') ON CONFLICT (key) DO NOTHING RETURNING key`
+  );
+  if (migrated.rows.length > 0) {
+    await query(`UPDATE villa_pricing SET base_price = 18500 WHERE base_price = 22500`);
+  }
 }
 
 export async function getWhatsappNumber(): Promise<string> {

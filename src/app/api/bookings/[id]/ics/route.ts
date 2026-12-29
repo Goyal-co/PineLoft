@@ -38,7 +38,7 @@ export async function GET(
     const checkIn = toDateString(booking.check_in);
     const checkOut = toDateString(booking.check_out);
     const villa = villaLabel(booking.villa_id);
-    const summary = `Stay at The Pine Loft — ${villa}`;
+    const summary = `Stay at The Pine Loft, ${villa}`;
     const description = [
       `Guest: ${booking.guest_name}`,
       `Villa: ${villa}`,
@@ -61,7 +61,7 @@ export async function GET(
       `DTEND;VALUE=DATE:${icalDate(checkOut)}`,
       `SUMMARY:${icalText(summary)}`,
       `DESCRIPTION:${description}`,
-      'LOCATION:The Pine Loft\\, Devanahalli\\, Bengaluru\\, Karnataka',
+      'LOCATION:The Pine Loft\\, Plot No. 22 & Plot No. 23\\, Orchid Nirvana\\, IVC Road\\, Devanahalli\\, Bengaluru\\, Karnataka 562110',
       'STATUS:CONFIRMED',
       'TRANSP:OPAQUE',
       'END:VEVENT',

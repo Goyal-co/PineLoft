@@ -20,6 +20,15 @@ export function formatWhatsapp(digits: string): string {
   return `+${digits}`;
 }
 
+/** Phone input: digits only, at most 15 (the international maximum). */
+export function phoneDigits(input: string): string {
+  return String(input || '').replace(/\D/g, '').slice(0, 15);
+}
+
+export function isValidPhone(input: string): boolean {
+  return /^\d{10,15}$/.test(String(input || ''));
+}
+
 export function whatsappUrl(digits: string, text?: string) {
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }

@@ -208,7 +208,7 @@ export default function AdminCalendar({
                     </p>
                   )}
                   <p className="text-xs text-neutral-500 mt-1">
-                    {format(new Date(day(b.check_in)), "dd MMM")} — {format(new Date(day(b.check_out)), "dd MMM yyyy")}
+                    {format(new Date(day(b.check_in)), "dd MMM")} to {format(new Date(day(b.check_out)), "dd MMM yyyy")}
                     {!isExternal(b.payment_status) && ` · ${b.guest_phone} · ${b.guest_email}`}
                   </p>
                 </div>

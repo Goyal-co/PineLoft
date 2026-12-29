@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { after } from 'next/server';
 import { findOverlappingActiveBookings } from '@/lib/booking-service';
 import { syncWithin } from '@/lib/ical-sync';
-import { resolveVillaId } from '@/lib/ical-config';
+import { resolveVillaId, VILLA_IDS } from '@/lib/ical-config';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -18,9 +18,10 @@ export async function GET(req: NextRequest) {
     // Pull the latest Airbnb / MakeMyTrip blocks before answering (only if the last sync is over a minute old).
     const pending = await syncWithin(7000, 10_000);
     after(() => pending);
-    const overlaps = await findOverlappingActiveBookings(resolveVillaId(rawVilla), check_in, check_out);
+    const villaIds = searchParams.get('both') === '1' ? [VILLA_IDS[1], VILLA_IDS[2]] : [resolveVillaId(rawVilla)];
+    const overlaps = await Promise.all(villaIds.map((id) => findOverlappingActiveBookings(id, check_in, check_out)));
     return NextResponse.json(
-      { available: overlaps.length === 0 },
+      { available: overlaps.every((o) => o.length === 0) },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error: any) {

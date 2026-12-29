@@ -97,6 +97,36 @@
   }
 }
 
+/* Hero headline scales with both width and height so it fits every screen. */
+.hero-title {
+  font-size: clamp(2.25rem, min(14vw, 16.7vh), 8rem);
+  line-height: 1.05;
+}
+@media (max-height: 560px) {
+  .hero-title { font-size: clamp(2.25rem, min(12vw, 11vh), 4rem); }
+}
+@media (min-width: 2200px) and (min-height: 1300px) {
+  .hero-title { font-size: 10rem; }
+}
+
+/* Google Reviews (Elfsight) styled to match the site palette. */
+.reviews-widget .es-background-base {
+  background: var(--card) !important;
+  background-color: var(--card) !important;
+  color: var(--foreground) !important;
+}
+.reviews-widget .es-header-write-review-button-container {
+  display: none !important;
+}
+.reviews-widget .es-text-shortener-control,
+.reviews-widget .es-text-shortener-control * {
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  opacity: 1 !important;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

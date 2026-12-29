@@ -1,18 +1,19 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, Loader2, CheckCircle2, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Calendar, Users, Loader2, CheckCircle2, ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useSiteSettings } from "@/lib/use-site-settings";
-import { computeStay, formatCompactInr, formatInr, lowestRate, nightlyRate } from "@/lib/pricing-calc";
-import { whatsappUrl } from "@/lib/phone";
-import { format, differenceInDays, eachDayOfInterval, parseISO, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay, isBefore, isAfter, addDays } from "date-fns";
+import { computeStay, formatCompactInr, formatInr, lowestRate, nightlyRate, DEFAULT_PRICING, type StayQuote } from "@/lib/pricing-calc";
+import { isValidPhone, phoneDigits, whatsappUrl } from "@/lib/phone";
+import { PRICING_NOTES, VILLAS } from "@/lib/site-content";
+import { bookingWhatsappMessage, setBookingDraft } from "@/lib/booking-draft";
+import { format, eachDayOfInterval, parseISO, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, isSameMonth, isSameDay, isBefore, isAfter, addDays } from "date-fns";
 
 interface BookingFormProps {
   villaId: string;
   villaName: string;
-  pricePerNight: number;
 }
 
 interface BookedRange {
@@ -20,16 +21,70 @@ interface BookedRange {
   check_out: string;
 }
 
-export default function BookingForm({ villaId, villaName, pricePerNight }: BookingFormProps) {
+function toNights(ranges: BookedRange[]): string[] {
+  const nights: string[] = [];
+  ranges.forEach((booking) => {
+    const start = parseISO(booking.check_in);
+    // check_out is exclusive for nights; last blocked night is day before checkout
+    const end = addDays(parseISO(booking.check_out), -1);
+    if (isBefore(end, start)) return;
+    eachDayOfInterval({ start, end }).forEach((date) => nights.push(format(date, "yyyy-MM-dd")));
+  });
+  return nights;
+}
+
+function combineStays(parts: StayQuote[]): StayQuote {
+  const rates = parts[0].rates.map((r, i) => ({
+    date: r.date,
+    price: parts.reduce((sum, p) => sum + (p.rates[i]?.price ?? 0), 0),
+  }));
+  const total = rates.reduce((sum, r) => sum + r.price, 0);
+  return { nights: rates.length, total, average: rates.length ? Math.round(total / rates.length) : 0, rates };
+}
+
+function FieldLabel({ htmlFor, icon, children }: { htmlFor: string; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-foreground/80">
+      {icon}
+      <span>
+        {children}
+        <span className="ml-0.5 text-red-600" aria-hidden="true">*</span>
+      </span>
+    </label>
+  );
+}
+
+const fieldClass =
+  "w-full bg-background border border-border px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-1 focus:ring-accent";
+
+export default function BookingForm({ villaId, villaName }: BookingFormProps) {
   const { pricing, whatsapp } = useSiteSettings();
-  const villaPricing = pricing[villaId];
+  const [both, setBoth] = useState(false);
+  const pricings = useMemo(() => {
+    const ids = both ? [VILLAS[1].id, VILLAS[2].id] : [villaId];
+    return ids.map((id) => pricing[id] ?? DEFAULT_PRICING[id]);
+  }, [both, villaId, pricing]);
+  const selectedVilla = both ? "Villa No. 1 & Villa No. 2" : villaName;
+  const maxGuests = both ? 12 : 6;
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(2);
   const [isChecking, setIsChecking] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [bookedDates, setBookedDates] = useState<string[]>([]);
+  const [ownBooked, setOwnBooked] = useState<string[]>([]);
+  const [otherBooked, setOtherBooked] = useState<string[]>([]);
+  const bookedDates = useMemo(
+    () => new Set(both ? [...ownBooked, ...otherBooked] : ownBooked),
+    [both, ownBooked, otherBooked]
+  );
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("book") === "both") {
+      setBoth(true);
+      setGuests(8);
+    }
+  }, []);
   const [guestInfo, setGuestInfo] = useState({
     name: "",
     email: "",
@@ -42,7 +97,17 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const calendarRef = useRef<HTMLDivElement>(null);
 
-  const [totalPrice, setTotalPrice] = useState(0);
+  const draft = useMemo(
+    () => ({
+      villa: selectedVilla,
+      checkIn: checkIn ? format(parseISO(checkIn), "dd MMM yyyy") : undefined,
+      checkOut: checkOut ? format(parseISO(checkOut), "dd MMM yyyy") : undefined,
+      guests,
+    }),
+    [selectedVilla, checkIn, checkOut, guests]
+  );
+  useEffect(() => setBookingDraft(draft), [draft]);
+  useEffect(() => () => setBookingDraft(null), []);
 
   // Close calendar when clicking outside
   useEffect(() => {
@@ -67,21 +132,11 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     if (fresh) setIsRefreshing(true);
     {
       try {
-        const res = await fetch(`/api/bookings/booked-dates?villa_id=${villaId}${fresh ? "&fresh=1" : ""}`, { cache: "no-store" });
+        const res = await fetch(`/api/bookings/booked-dates?villa_id=${villaId}&with_other=1${fresh ? "&fresh=1" : ""}`, { cache: "no-store" });
+        if (!res.ok) return;
         const json = await res.json();
-        const ranges: BookedRange[] = json.ranges || [];
-        const allBookedDates: string[] = [];
-        ranges.forEach((booking) => {
-          const start = parseISO(booking.check_in);
-          // check_out is exclusive for nights; last blocked night is day before checkout
-          const endExclusive = parseISO(booking.check_out);
-          const end = addDays(endExclusive, -1);
-          if (isBefore(end, start)) return;
-          eachDayOfInterval({ start, end }).forEach((date) => {
-            allBookedDates.push(format(date, 'yyyy-MM-dd'));
-          });
-        });
-        setBookedDates(allBookedDates);
+        setOwnBooked(toNights(json.ranges || []));
+        setOtherBooked(toNights(json.otherRanges || []));
       } catch (error) {
         console.error('Failed to load booked dates', error);
       } finally {
@@ -99,26 +154,14 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     return () => clearInterval(timer);
   }, [fetchBookedDates]);
 
-  useEffect(() => {
-    if (checkIn && checkOut) {
-      const days = differenceInDays(new Date(checkOut), new Date(checkIn));
-      if (days > 0) {
-        // Day-wise / weekday / seasonal prices set by the admin; the server re-checks the total.
-        setTotalPrice(villaPricing ? computeStay(villaPricing, checkIn, checkOut).total : days * pricePerNight);
-      } else {
-        setTotalPrice(0);
-      }
-    }
-  }, [checkIn, checkOut, pricePerNight, villaPricing]);
-
-  const nightlyFrom = villaPricing ? lowestRate(villaPricing) : pricePerNight;
-  const stay = villaPricing && checkIn && checkOut ? computeStay(villaPricing, checkIn, checkOut) : null;
+  // Day-wise / weekday / seasonal prices set by the admin; the server re-checks the total.
+  const nightRate = (day: string) => pricings.reduce((sum, p) => sum + nightlyRate(p, day), 0);
+  const nightlyFrom = pricings.reduce((sum, p) => sum + lowestRate(p), 0);
+  const stay = checkIn && checkOut ? combineStays(pricings.map((p) => computeStay(p, checkIn, checkOut))) : null;
+  const totalPrice = stay?.total ?? 0;
   const ratesVary = !!stay && stay.rates.some((r) => r.price !== stay.rates[0].price);
   // After dates are picked, the large price follows the stay: one night shows that day's rate, longer stays show the average.
-  const selectedNightRate =
-    checkIn && !checkOut
-      ? (villaPricing ? nightlyRate(villaPricing, checkIn) : pricePerNight)
-      : null;
+  const selectedNightRate = checkIn && !checkOut ? nightRate(checkIn) : null;
   const displayNightly =
     stay && stay.nights > 0 ? stay.average : selectedNightRate ?? nightlyFrom;
   const nightlyLabel =
@@ -136,10 +179,30 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
         : `${stay.nights} night${stay.nights > 1 ? "s" : ""} at this rate`
       : selectedNightRate
         ? "Rate for the selected check-in date"
-        : "Live admin rates - may vary by date";
+        : "Starting rate. Select dates to see your price.";
 
-  const isDateBooked = (date: Date) => {
-    return bookedDates.includes(format(date, 'yyyy-MM-dd'));
+  const isDateBooked = (date: Date) => bookedDates.has(format(date, 'yyyy-MM-dd'));
+
+  const chooseBoth = (next: boolean) => {
+    if (next === both) return;
+    setBoth(next);
+    if (!next) {
+      setGuests((g) => Math.min(g, 6));
+      return;
+    }
+    // Drop a selection that the other villa can't take.
+    const blocked = new Set([...ownBooked, ...otherBooked]);
+    if (checkIn && blocked.has(checkIn)) {
+      setCheckIn("");
+      setCheckOut("");
+      toast.info("Both villas aren't free on those dates. Please pick new dates.");
+    } else if (checkIn && checkOut) {
+      const nights = eachDayOfInterval({ start: parseISO(checkIn), end: addDays(parseISO(checkOut), -1) });
+      if (nights.some((d) => blocked.has(format(d, "yyyy-MM-dd")))) {
+        setCheckOut("");
+        toast.info("Both villas aren't free for that whole stay. Please pick a new check-out date.");
+      }
+    }
   };
 
   // Nights run from check-in up to, but not including, check-out. A booked arrival day can still be a checkout day.
@@ -183,7 +246,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
       setCheckIn(dateStr);
       setShowCheckInCalendar(false);
       // Reset checkout if it's before new check-in
-      if (checkOut && new Date(checkOut) <= date) {
+      if (checkOut && stayHasBookedNight(date, parseISO(checkOut))) {
         setCheckOut("");
       }
     }
@@ -274,7 +337,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                 isAfter(dayDate, parseISO(checkIn)) &&
                 isBefore(dayDate, parseISO(checkOut));
               const dayKey = format(dayDate, "yyyy-MM-dd");
-              const dayPrice = villaPricing ? nightlyRate(villaPricing, dayKey) : pricePerNight;
+              const dayPrice = nightRate(dayKey);
               const showPrice = isCurrentMonth && !showBooked && !isBefore(dayDate, today);
 
               return (
@@ -308,7 +371,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
                       .filter(Boolean)
                       .join(" ")}
                   >
-                    {showPrice ? formatCompactInr(dayPrice) : "12.5k"}
+                    {showPrice ? formatCompactInr(dayPrice) : ""}
                   </span>
                 </button>
               );
@@ -332,24 +395,36 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   };
 
   const handleBooking = async () => {
-    if (!checkIn || !checkOut || !guestInfo.name || !guestInfo.email || !guestInfo.phone) {
-      toast.error("Please fill in all details");
+    const name = guestInfo.name.trim();
+    const email = guestInfo.email.trim();
+    if (!checkIn || !checkOut || !name || !email || !guestInfo.phone) {
+      toast.error("Please fill in all required fields marked *");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error("Please enter a valid email address");
+      return;
+    }
+    if (!isValidPhone(guestInfo.phone)) {
+      toast.error("Please enter a valid phone number (10 to 15 digits)");
       return;
     }
 
     setIsChecking(true);
     try {
-      const availRes = await fetch(`/api/bookings/check-availability?villa_id=${villaId}&check_in=${checkIn}&check_out=${checkOut}`);
-      const { available } = await availRes.json();
+      const availRes = await fetch(
+        `/api/bookings/check-availability?villa_id=${villaId}&check_in=${checkIn}&check_out=${checkOut}${both ? "&both=1" : ""}`
+      );
+      const { available, error } = await availRes.json();
 
       if (!available) {
-        toast.error("Sorry, these dates are already booked.");
-        setIsChecking(false);
+        toast.error(error ? "Could not check availability. Please try again." : "Sorry, these dates are already booked.");
+        if (!error) fetchBookedDates(false);
         return;
       }
 
       setIsProcessing(true);
-      
+
       const confirmRes = await fetch("/api/bookings/confirm", {
         method: "POST",
         headers: {
@@ -358,10 +433,12 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
         body: JSON.stringify({
           bookingData: {
             villa_id: villaId,
+            both_villas: both,
+            guests,
             check_in: checkIn,
             check_out: checkOut,
-            guest_name: guestInfo.name,
-            guest_email: guestInfo.email,
+            guest_name: name,
+            guest_email: email,
             guest_phone: guestInfo.phone,
             total_price: totalPrice,
           }
@@ -371,7 +448,7 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
       const result = await confirmRes.json();
       if (result.success) {
         setIsSuccess(true);
-        toast.success(result.message || "Request received — dates held for 2 hours");
+        toast.success(result.message || "Request received, dates held for 2 hours");
       } else {
         toast.error(result.error || "Booking request failed");
       }
@@ -385,41 +462,44 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
   };
 
   if (isSuccess) {
+    const successUrl = whatsappUrl(
+      whatsapp,
+      bookingWhatsappMessage(draft, "Hello! I've just requested a booking at The Pine Loft. Looking forward to your confirmation!")
+    );
     return (
-      <div className="bg-card p-8 border border-accent/20 flex flex-col items-center text-center space-y-6">
+      <div className="bg-card p-6 sm:p-8 border border-accent/20 flex flex-col items-center text-center space-y-6">
         <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center">
           <CheckCircle2 size={32} className="text-accent" />
         </div>
         <div className="space-y-2">
           <h3 className="text-2xl font-serif">Booking Request Submitted!</h3>
-          <p className="text-sm opacity-60">
+          <p className="text-sm text-foreground/75">
             Thank you for choosing The Pine Loft. We&apos;ve held these dates for 2 hours while our team contacts you to confirm payment.
           </p>
         </div>
-        <div className="w-full pt-6 border-t border-border space-y-4">
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs uppercase tracking-widest opacity-40">
-              <span>Villa</span>
-              <span>Dates</span>
+        <dl className="w-full pt-5 border-t border-border space-y-2 text-sm text-left">
+          {[
+            ["Villa", draft.villa],
+            ["Check-in", draft.checkIn],
+            ["Check-out", draft.checkOut],
+            ["Guests", String(draft.guests)],
+          ].map(([label, value]) => (
+            <div key={label} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-medium text-right">{value}</dd>
             </div>
-            <div className="flex justify-between text-sm font-medium">
-              <span>{villaName}</span>
-              <span>{checkIn} to {checkOut}</span>
-            </div>
-          </div>
-          
-          <Button 
-            className="w-full bg-[#25D366] hover:bg-[#25D366]/90 text-white rounded-none flex items-center justify-center gap-2 py-6 uppercase tracking-widest text-[10px] font-bold"
-            onClick={() => {
-              const message = `Hello! I've just requested a booking for ${villaName} from ${checkIn} to ${checkOut}. Looking forward to your confirmation!`;
-              window.open(whatsappUrl(whatsapp, message), '_blank');
-            }}
-          >
-            Notify via WhatsApp
-          </Button>
-        </div>
-        <Button 
-          variant="outline" 
+          ))}
+        </dl>
+        <a
+          href={successUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full bg-[#1f8f4e] hover:bg-[#1a7a42] text-white flex items-center justify-center gap-2 py-4 uppercase tracking-widest text-xs font-bold"
+        >
+          <MessageCircle size={16} /> Notify via WhatsApp
+        </a>
+        <Button
+          variant="outline"
           className="w-full rounded-none"
           onClick={() => window.location.href = "/"}
         >
@@ -429,123 +509,179 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
     );
   }
 
+  const enquiryUrl = whatsappUrl(whatsapp, bookingWhatsappMessage(draft));
+
   return (
-      <div className="bg-card p-4 sm:p-6 lg:p-8 space-y-5 border border-border w-full min-w-0 max-w-full">
-        <div className="pb-4 border-b border-border">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">{nightlyLabel}</p>
-          <p className="text-3xl lg:text-4xl font-serif">{formatInr(displayNightly)}<span className="text-base font-light opacity-60">/night</span></p>
-          <p className="text-[10px] text-muted-foreground mt-1">{nightlyHint}</p>
-        </div>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5 min-w-0">
-              <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                <Calendar size={10} /> Check-in
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCheckInCalendar(!showCheckInCalendar);
-                  setShowCheckOutCalendar(false);
-                  fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
-                  setCurrentMonth(checkIn ? parseISO(checkIn) : new Date());
-                }}
-                className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
-              >
-                {checkIn ? format(parseISO(checkIn), "MMM dd, yyyy") : "Select date"}
-              </button>
-            </div>
-            <div className="space-y-1.5 min-w-0">
-              <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                <Calendar size={10} /> Check-out
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCheckOutCalendar(!showCheckOutCalendar);
-                  setShowCheckInCalendar(false);
-                  fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
-                  setCurrentMonth(checkOut ? parseISO(checkOut) : checkIn ? parseISO(checkIn) : new Date());
-                }}
-                className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer text-left"
-              >
-                {checkOut ? format(parseISO(checkOut), "MMM dd, yyyy") : "Select date"}
-              </button>
-            </div>
-          </div>
-
-          {/* Full-width calendar under both date fields so prices don't break the 2-column layout */}
-          {showCheckInCalendar && renderCalendar(false)}
-          {showCheckOutCalendar && renderCalendar(true)}
-
-          {(bookedDates.length > 0 || isRefreshing) && (
-            <p className="text-[10px] text-muted-foreground italic">
-              {isRefreshing ? "Updating availability…" : "Dates marked in red are unavailable"}
-            </p>
-          )}
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-              <Users size={10} /> Guests
-            </label>
-            <select
-              value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
-              className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent cursor-pointer"
-            >
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <option key={n} value={n}>
-                  {n} Guest{n > 1 ? "s" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-      <div className="space-y-3 pt-4 border-t border-border">
-        <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Guest Details</p>
-        <input
-          placeholder="Full Name"
-          value={guestInfo.name}
-          onChange={(e) => setGuestInfo({ ...guestInfo, name: e.target.value })}
-          className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent"
-        />
-        <input
-          type="email"
-          placeholder="Email Address"
-          value={guestInfo.email}
-          onChange={(e) => setGuestInfo({ ...guestInfo, email: e.target.value })}
-          className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent"
-        />
-        <input
-          type="tel"
-          placeholder="Phone Number"
-          value={guestInfo.phone}
-          onChange={(e) => setGuestInfo({ ...guestInfo, phone: e.target.value })}
-          className="w-full bg-background border border-border px-3 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-accent"
-        />
+    <div className="bg-card p-4 sm:p-6 space-y-5 border border-border w-full min-w-0 max-w-full">
+      <div role="radiogroup" aria-label="Villa selection" className="grid grid-cols-2 border border-border">
+        {[
+          { value: false, title: villaName, sub: "Up to 6 guests" },
+          { value: true, title: "Both villas", sub: "Up to 12 guests" },
+        ].map((opt) => (
+          <button
+            key={opt.title}
+            type="button"
+            role="radio"
+            aria-checked={both === opt.value}
+            onClick={() => chooseBoth(opt.value)}
+            className={`px-2 py-2.5 text-center transition-colors ${
+              both === opt.value ? "bg-accent text-accent-foreground" : "bg-background text-foreground hover:bg-accent/10"
+            }`}
+          >
+            <span className="block text-sm font-medium">{opt.title}</span>
+            <span className={`block text-xs ${both === opt.value ? "text-accent-foreground/85" : "text-muted-foreground"}`}>{opt.sub}</span>
+          </button>
+        ))}
       </div>
 
-      {totalPrice > 0 && (
-        <div className="flex justify-between items-center py-3 border-t border-b border-border border-dashed">
-          <span className="text-sm font-medium">Total Price</span>
-          <span className="text-xl font-serif text-accent">{formatInr(totalPrice)}</span>
+      <div className="pb-4 border-b border-border">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">
+          {nightlyLabel}{both ? " · both villas" : ""}
+        </p>
+        <p className="text-3xl lg:text-4xl font-serif tabular-nums">{formatInr(displayNightly)}<span className="text-base font-light text-foreground/70">/night</span></p>
+        <p className="text-xs text-muted-foreground mt-1">{nightlyHint}</p>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Fields marked <span className="text-red-600">*</span> are required.
+      </p>
+
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <FieldLabel htmlFor="booking-check-in" icon={<Calendar size={12} />}>Check-in</FieldLabel>
+            <button
+              id="booking-check-in"
+              type="button"
+              onClick={() => {
+                setShowCheckInCalendar(!showCheckInCalendar);
+                setShowCheckOutCalendar(false);
+                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
+                setCurrentMonth(checkIn ? parseISO(checkIn) : new Date());
+              }}
+              className={`${fieldClass} cursor-pointer text-left`}
+            >
+              {checkIn ? format(parseISO(checkIn), "MMM dd, yyyy") : "Select date"}
+            </button>
+          </div>
+          <div className="space-y-1.5 min-w-0">
+            <FieldLabel htmlFor="booking-check-out" icon={<Calendar size={12} />}>Check-out</FieldLabel>
+            <button
+              id="booking-check-out"
+              type="button"
+              onClick={() => {
+                setShowCheckOutCalendar(!showCheckOutCalendar);
+                setShowCheckInCalendar(false);
+                fetchBookedDates(true); // clicking the calendar re-syncs Airbnb / MakeMyTrip
+                setCurrentMonth(checkOut ? parseISO(checkOut) : checkIn ? parseISO(checkIn) : new Date());
+              }}
+              className={`${fieldClass} cursor-pointer text-left`}
+            >
+              {checkOut ? format(parseISO(checkOut), "MMM dd, yyyy") : "Select date"}
+            </button>
+          </div>
+        </div>
+
+        {/* Full-width calendar under both date fields so prices don't break the 2-column layout */}
+        {showCheckInCalendar && renderCalendar(false)}
+        {showCheckOutCalendar && renderCalendar(true)}
+
+        <p className="text-xs text-muted-foreground min-h-4">
+          {isRefreshing && (showCheckInCalendar || showCheckOutCalendar)
+            ? "Updating availability…"
+            : both
+              ? "Dates marked in red are unavailable in at least one villa"
+              : "Dates marked in red are unavailable"}
+        </p>
+
+        <div className="space-y-1.5">
+          <FieldLabel htmlFor="booking-guests" icon={<Users size={12} />}>Guests</FieldLabel>
+          <select
+            id="booking-guests"
+            required
+            value={guests}
+            onChange={(e) => setGuests(Number(e.target.value))}
+            className={`${fieldClass} cursor-pointer`}
+          >
+            {Array.from({ length: maxGuests }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n} Guest{n > 1 ? "s" : ""}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            {both
+              ? "Up to 6 guests in each villa."
+              : guests > 4
+                ? "Extra floor mattresses are provided for the 5th and 6th guests."
+                : "More than 6 guests? Choose Both villas above."}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-3 pt-4 border-t border-border">
+        <div className="space-y-1.5">
+          <FieldLabel htmlFor="booking-name">Full Name</FieldLabel>
+          <input
+            id="booking-name"
+            required
+            autoComplete="name"
+            placeholder="Your full name"
+            value={guestInfo.name}
+            onChange={(e) => setGuestInfo({ ...guestInfo, name: e.target.value })}
+            className={fieldClass}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <FieldLabel htmlFor="booking-email">Email Address</FieldLabel>
+          <input
+            id="booking-email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={guestInfo.email}
+            onChange={(e) => setGuestInfo({ ...guestInfo, email: e.target.value })}
+            className={fieldClass}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <FieldLabel htmlFor="booking-phone">Phone Number</FieldLabel>
+          <input
+            id="booking-phone"
+            type="tel"
+            inputMode="numeric"
+            pattern="[0-9]{10,15}"
+            required
+            autoComplete="tel-national"
+            placeholder="10-digit mobile number"
+            value={guestInfo.phone}
+            onChange={(e) => setGuestInfo({ ...guestInfo, phone: phoneDigits(e.target.value) })}
+            className={fieldClass}
+          />
+        </div>
+      </div>
+
+      {totalPrice > 0 && stay && (
+        <div className="py-3 border-t border-b border-border border-dashed space-y-1">
+          <div className="flex justify-between items-center gap-3">
+            <span className="text-sm font-medium">Stay Total</span>
+            <span className="text-xl font-serif text-accent tabular-nums">{formatInr(totalPrice)}</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {stay.nights} night{stay.nights > 1 ? "s" : ""}
+            {ratesVary
+              ? ` · average ${formatInr(stay.average)}/night (rates vary by date)`
+              : ` × ${formatInr(stay.average)}`}
+            {both ? " · both villas" : ""}
+          </p>
         </div>
       )}
-      {totalPrice > 0 && stay && (
-        <p className="text-[10px] text-muted-foreground -mt-2">
-          {stay.nights} night{stay.nights > 1 ? "s" : ""}
-          {ratesVary
-            ? ` · average ${formatInr(stay.average)}/night (rates vary by date)`
-            : ` × ${formatInr(stay.average)}`}
-        </p>
-      )}
 
-      <Button 
+      <Button
         onClick={handleBooking}
         disabled={isChecking || isProcessing}
-        className="w-full bg-accent hover:bg-accent/90 text-accent-foreground rounded-none py-5 uppercase tracking-[0.2em] text-xs font-bold"
+        className="w-full bg-accent hover:bg-accent/90 text-accent-foreground rounded-none py-6 uppercase tracking-[0.18em] text-xs font-bold"
       >
         {isChecking || isProcessing ? (
           <>
@@ -557,9 +693,30 @@ export default function BookingForm({ villaId, villaName, pricePerNight }: Booki
         )}
       </Button>
 
-      <p className="text-center text-[10px] text-muted-foreground uppercase tracking-wider">
+      <a
+        href={enquiryUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex w-full items-center justify-center gap-2 border border-[#1f8f4e] py-3 text-sm font-medium text-[#176c3b] hover:bg-[#1f8f4e]/10 transition-colors"
+      >
+        <MessageCircle size={16} /> Book on WhatsApp
+      </a>
+
+      <p className="text-center text-xs text-muted-foreground">
         No payment required online
       </p>
+
+      <details className="border-t border-border pt-4 text-sm">
+        <summary className="cursor-pointer font-medium text-accent">Pricing, taxes &amp; fees</summary>
+        <div className="mt-3 space-y-3 text-foreground/80 leading-relaxed">
+          <p>{PRICING_NOTES.total}</p>
+          <p>{PRICING_NOTES.peak}</p>
+          {PRICING_NOTES.fees.map((fee) => (
+            <p key={fee.label}><span className="font-medium text-foreground">{fee.label}:</span> {fee.value}</p>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }
+

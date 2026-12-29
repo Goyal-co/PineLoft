@@ -4,6 +4,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { isValidPhone, phoneDigits } from "@/lib/phone";
+
+const labelClass = "block text-xs font-medium uppercase tracking-wider text-foreground/80";
+const inputClass =
+  "w-full border-b border-foreground/30 bg-transparent py-2.5 text-sm placeholder:text-muted-foreground/80 transition-colors focus:border-accent focus:outline-none";
 
 export default function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,6 +23,10 @@ export default function ContactForm() {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.phone || !formData.message) {
       toast.error("Please fill in all required fields");
+      return;
+    }
+    if (!isValidPhone(formData.phone)) {
+      toast.error("Please enter a valid phone number (10 to 15 digits)");
       return;
     }
 
@@ -35,7 +44,7 @@ export default function ContactForm() {
       } else {
         toast.error(result.error || "Failed to send message");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred. Please try again later.");
     } finally {
       setIsSubmitting(false);
@@ -43,59 +52,68 @@ export default function ContactForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <label className="text-[10px] uppercase tracking-[0.3em] font-bold opacity-40">Full Name</label>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label htmlFor="contact-name" className={labelClass}>Full Name</label>
           <input
+            id="contact-name"
+            required
+            autoComplete="name"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full bg-transparent border-b border-foreground/10 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
+            className={inputClass}
             placeholder="Your name"
           />
         </div>
-        <div className="space-y-2">
-          <label className="text-[10px] uppercase tracking-[0.3em] font-bold opacity-40">Email Address</label>
+        <div className="space-y-1">
+          <label htmlFor="contact-email" className={labelClass}>Email Address</label>
           <input
+            id="contact-email"
             type="email"
+            required
+            autoComplete="email"
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            className="w-full bg-transparent border-b border-foreground/10 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
+            className={inputClass}
             placeholder="your@email.com"
           />
         </div>
       </div>
-      <div className="space-y-2">
-          <label className="text-[10px] uppercase tracking-[0.3em] font-bold opacity-40">Phone</label>
-          <input
-            type="tel"
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            className="w-full bg-transparent border-b border-foreground/10 py-3 text-sm focus:outline-none focus:border-accent transition-colors"
-            placeholder="+91 00000 00000"
-            required
-          />
-        </div>
-      <div className="space-y-2">
-        <label className="text-[10px] uppercase tracking-[0.3em] font-bold opacity-40">Message</label>
+      <div className="space-y-1">
+        <label htmlFor="contact-phone" className={labelClass}>Phone</label>
+        <input
+          id="contact-phone"
+          type="tel"
+          inputMode="numeric"
+          pattern="[0-9]{10,15}"
+          title="Enter a 10 to 15 digit phone number"
+          autoComplete="tel-national"
+          value={formData.phone}
+          onChange={(e) => setFormData({ ...formData, phone: phoneDigits(e.target.value) })}
+          className={inputClass}
+          placeholder="10-digit mobile number"
+          required
+        />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor="contact-message" className={labelClass}>Message</label>
         <textarea
-          rows={4}
+          id="contact-message"
+          rows={3}
+          required
           value={formData.message}
           onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-          className="w-full bg-transparent border-b border-foreground/10 py-3 text-sm focus:outline-none focus:border-accent transition-colors resize-none"
+          className={`${inputClass} resize-none`}
           placeholder="How can we help you?"
         />
       </div>
-      <Button 
+      <Button
         type="submit"
         disabled={isSubmitting}
-        className="rounded-none bg-accent text-accent-foreground px-10 py-6 uppercase tracking-[0.2em] text-[10px] font-bold hover:bg-accent/90 transition-all group"
+        className="rounded-none bg-accent px-8 py-5 text-xs font-bold uppercase tracking-[0.15em] text-accent-foreground hover:bg-accent/90"
       >
-        {isSubmitting ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-        ) : (
-          <Send className="mr-2 h-3 w-3 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
-        )}
+        {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-3.5 w-3.5" />}
         Send Message
       </Button>
     </form>

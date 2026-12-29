@@ -92,14 +92,14 @@ function VillaPricingCard({
 
       <div className="rounded-xl border border-accent/20 bg-accent/5 p-4 sm:p-5 space-y-3">
         <div>
-          <label className={label}>Base price per night (₹) — required</label>
+          <label className={label}>Base price per night (₹, required)</label>
           <input
             type="number"
             min="1"
             className={input}
             value={base}
             onChange={(e) => setBase(e.target.value)}
-            placeholder="e.g. 12500"
+            placeholder="e.g. 18500"
           />
           <p className="text-[11px] text-neutral-500 mt-2 leading-relaxed">
             This is the villa&apos;s base_price. It shows on the website and calendar for any date without a weekday or special price.

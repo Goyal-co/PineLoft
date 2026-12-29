@@ -1,829 +1,387 @@
 "use client";
-// Pool image updated
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useRef, useState } from "react";
+
+import { motion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { 
-  ChevronRight, Wifi, Tv, Utensils, Coffee, MapPin, Clock, Plane, 
-  Car, ShoppingBag, Trees, Building2, Landmark, Star, Quote, ChevronLeft,
-  Gamepad2, Flame, Waves, Puzzle, Bike, Phone, Mail, Trophy
+import {
+  Bike, ChevronDown, ChevronRight, Flame, Flower2, Gamepad2, Home as HomeIcon, Instagram, Mail, Mic, Phone,
+  Puzzle, Sofa, Sun, Trophy, Users, Waves,
 } from "lucide-react";
-
 import ContactForm from "@/components/ContactForm";
+import {
+  FaqList, GoogleRatingBadge, GuestReviews, LocationDetails, PropertyDetails, SectionHeading, VillaComparison,
+} from "@/components/SiteSections";
 import { useSiteSettings } from "@/lib/use-site-settings";
-import { formatInr, lowestRate } from "@/lib/pricing-calc";
-import { VILLA_IDS } from "@/lib/ical-config";
+import { DEFAULT_PRICING, formatInr, lowestRate } from "@/lib/pricing-calc";
+import { ADDRESS, INSTAGRAM_URL, PRICING_NOTES, TAGLINE, VILLA_LIST } from "@/lib/site-content";
 
-const villa1Preview = {
-  name: "Villa No. 1",
-  subtitle: "The Sanctuary",
-  desc: "Cedar-clad warmth meets lush garden views",
-  image: "/images/DSC01435-1-resized-1766657865657.jpg",
-  price: "₹12,500",
-  link: "/villa/1"
-};
-
-const villa2Preview = {
-  name: "Villa No. 2",
-  subtitle: "Private Oasis",
-  desc: "Contemporary design with sunset vistas",
-  image: "/images/villa-2-cover.jpg",
-  price: "₹14,000",
-  link: "/villa/2"
-};
-
-const nearbyAttractions = [
+const experience = [
   {
-    name: "Kempegowda International Airport",
-    distance: "8 km",
-    time: "15 min",
-    icon: Plane,
-    description: "Bengaluru's main international airport, offering connections worldwide",
-    image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2074&auto=format&fit=crop"
+    icon: Flower2,
+    title: "Curated Garden Spaces",
+    text: "Thoughtfully planted gardens and lawns surround each villa, bringing greenery to every window.",
+    image: "/images/gallery/villa-1/dsc01420.jpg",
   },
   {
-    name: "Nandi Hills",
-    distance: "35 km",
-    time: "45 min",
-    icon: Trees,
-    description: "Ancient hilltop fortress famous for sunrise views and cycling",
-    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop"
+    icon: Sofa,
+    title: "Warm & Intimate Interiors",
+    text: "Natural wood, soft light and cosy living spaces made for unhurried time together.",
+    image: "/images/gallery/villa-1/dsc01222.jpg",
   },
   {
-    name: "ISKCON Temple Bangalore",
-    distance: "40 km",
-    time: "55 min",
-    icon: Landmark,
-    description: "One of the largest ISKCON temples in the world",
-    image: "/images/image-1770219043144.png"
+    icon: Sun,
+    title: "Private Outdoor Experiences",
+    text: "Swim in your private pool, fire up the barbeque or unwind outdoors under the open sky.",
+    image: "/images/gallery/villa-1/dsc01429.jpg",
   },
   {
-    name: "Devanahalli Fort",
-    distance: "3 km",
-    time: "8 min",
-    icon: Building2,
-    description: "Historic birthplace of Tipu Sultan, dating back to 1501",
-    image: "https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=2070&auto=format&fit=crop"
+    icon: HomeIcon,
+    title: "A Sanctuary of Serenity",
+    text: "A quiet, private retreat where you can slow down and leave the city behind.",
+    image: "/images/gallery/villa-2/img_6241.jpg",
   },
-  {
-    name: "Embassy International Riding School",
-    distance: "8 km",
-    time: "10 min",
-    icon: Trees,
-    description: "Professional equestrian training and riding experiences nearby",
-    image: "/images/embassy-international-riding-school.png"
-  },
-  {
-    name: "Centre for Sports Excellence",
-    distance: "8 km",
-    time: "10 min",
-    icon: Trophy,
-    description: "World-class sports facilities and training grounds at Stonehill",
-    image: "/images/centre-for-sports-excellence.png"
-  },
-  {
-    name: "Elements Mall",
-    distance: "12 km",
-    time: "20 min",
-    icon: ShoppingBag,
-    description: "Premium shopping destination near the airport",
-    image: "https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?q=80&w=2070&auto=format&fit=crop"
-  },
-  {
-    name: "Prestige Golfshire Club",
-    distance: "10 km",
-    time: "15 min",
-    icon: Landmark,
-    description: "Premier golf resort and clubhouse with world-class amenities",
-    image: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2070&auto=format&fit=crop"
-  },
-  {
-    name: "Bhoga Nandeeshwara Temple",
-    distance: "25 km",
-    time: "35 min",
-    icon: Landmark,
-    description: "9th-century Chola-era temple at the foothills of Nandi Hills",
-    image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?q=80&w=2070&auto=format&fit=crop"
-  }
 ];
 
-const diningOptions = [
-  {
-    name: "The Taj Gateway Hotel",
-    cuisine: "Multi-cuisine",
-    distance: "10 km",
-    description: "Fine dining with international and Indian cuisines"
-  },
-  {
-    name: "Rasta Cafe",
-    cuisine: "Continental, Indian",
-    distance: "28 km",
-    description: "Iconic highway cafe popular among bikers and travelers"
-  },
-  {
-    name: "Grasshopper",
-    cuisine: "Farm-to-table",
-    distance: "35 km",
-    description: "Award-winning sustainable dining experience"
-  }
+const facilities = [
+  { title: "Private Pool", desc: "Each villa has its own swimming pool.", img: "/images/gallery/villa-1/dsc01402.jpg", icon: Waves, pos: "center" },
+  { title: "PS5 & Xbox Gaming", desc: "Xbox in Villa No. 1 and PS5 in Villa No. 2.", img: "/images/amenities/ps5.jpg", img2: "/images/amenities/xbox.jpg", icon: Gamepad2, pos: "center 75%" },
+  { title: "Karaoke", desc: "Wireless microphones and a speaker for sing-alongs.", img: "/images/amenities/karaoke.jpg", icon: Mic, pos: "center" },
+  { title: "Board Games", desc: "Monopoly, Sequence, Scotland Yard and more.", img: "/images/amenities/board-games.jpg", icon: Puzzle, pos: "center" },
+  { title: "Barbeque", desc: "Grill outdoors in the garden.", img: "/images/amenities/barbeque.jpg", icon: Flame, pos: "center 40%" },
+  { title: "Cycles", desc: "Ride around the neighbourhood.", img: "/images/amenities/cycles.jpg", icon: Bike, pos: "center 65%" },
+  { title: "Cricket & Badminton", desc: "Equipment is provided on-site.", img: "/images/WhatsApp-Image-2026-02-14-at-8.37.28-PM-2-1771343372701.jpeg", icon: Trophy, pos: "center" },
+  { title: "Outdoor Seating", desc: "Outdoor seating for relaxed evenings.", img: "/images/gallery/villa-2/dsc05883.jpg", icon: Sofa, pos: "center" },
 ];
 
-const localHighlights = [
-  {
-    title: "Rich Heritage",
-    description: "Devanahalli is the birthplace of Tipu Sultan, the legendary Tiger of Mysore. The 500-year-old fort still stands as a testament to the region's historical significance."
-  },
-  {
-    title: "Aerospace Hub",
-    description: "Home to the Aerospace SEZ and numerous aviation companies, Devanahalli is Karnataka's emerging technology and aerospace corridor."
-  },
-  {
-    title: "Vineyard Country",
-    description: "The Nandi Hills region hosts several vineyards including Grover Zampa, perfect for wine tasting tours and vineyard walks."
-  },
-  {
-    title: "Cycling Paradise",
-    description: "The scenic roads around Devanahalli and leading to Nandi Hills are popular among cycling enthusiasts, especially during early mornings."
-  }
-];
-
-const guestStats = [
-  { value: "4.9", label: "Average Rating" },
-  { value: "200+", label: "Happy Guests" },
-  { value: "98%", label: "Would Return" },
-  { value: "150+", label: "5-Star Reviews" }
+const navLinks = [
+  ["#villas", "Villas"],
+  ["#experience", "Experience"],
+  ["#testimonials", "Reviews"],
+  ["#location", "Location"],
+  ["#faq", "FAQ"],
 ];
 
 export default function Home() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll();
-  const [activeVilla, setActiveVilla] = useState<1 | 2>(1);
-  const currentVilla = activeVilla === 1 ? villa1Preview : villa2Preview;
-  // Nightly prices are set by the admin; the static values are only the first-paint fallback.
+  const { scrollY } = useScroll();
+  const heroOpacity = useTransform(scrollY, [0, 700], [1, 0.3]);
+  const textY = useTransform(scrollY, [0, 700], [0, -60]);
+  const textOpacity = useTransform(scrollY, [0, 450], [1, 0]);
+  const arrowOpacity = useTransform(scrollY, [0, 200], [1, 0]);
   const { pricing } = useSiteSettings();
-  const priceOf = (villa: 1 | 2, fallback: string) => {
-    const p = pricing[VILLA_IDS[villa]];
-    return p ? formatInr(lowestRate(p)) : fallback;
-  };
-  
+  const priceOf = (id: string) => lowestRate(pricing[id] ?? DEFAULT_PRICING[id]);
+  const bothPrice = VILLA_LIST.reduce((sum, v) => sum + priceOf(v.id), 0);
+
   return (
-    <div ref={containerRef} className="relative bg-background font-sans overflow-x-hidden">
-        <nav className="absolute md:fixed top-0 z-50 flex w-full items-center justify-between px-4 sm:px-8 py-4 sm:py-6 text-white md:bg-gradient-to-b md:from-black/30 md:to-transparent">
-            <div className="flex items-center gap-3">
-              {/* Pine Loft Logo */}
-              <Image 
-                src="/images/logo-transparent.png"
-                alt="The Pine Loft"
-                width={80}
-                height={80}
-                className="w-14 h-14 md:w-20 md:h-20 object-contain"
-                priority
-              />
-            </div>
-        <div className="hidden md:flex gap-4 lg:gap-8 text-xs font-medium tracking-widest uppercase opacity-80 shrink-0">
-            <a href="#villas" className="hover:opacity-100 transition-opacity">Villas</a>
-            <a href="#experience" className="hover:opacity-100 transition-opacity">Experience</a>
-            <a href="#location" className="hover:opacity-100 transition-opacity">Location</a>
-            <a href="#testimonials" className="hover:opacity-100 transition-opacity">Guest Voices</a>
-          </div>
+    <div className="relative overflow-x-hidden bg-background font-sans">
+      <nav className="absolute top-0 z-50 flex w-full items-center justify-between px-4 py-4 text-white sm:px-8 sm:py-5">
+        <Image
+          src="/images/logo-transparent.png"
+          alt="The Pine Loft"
+          width={80}
+          height={80}
+          className="h-14 w-14 object-contain md:h-20 md:w-20"
+          priority
+        />
+        <div className="hidden gap-4 text-xs font-medium uppercase tracking-widest md:flex lg:gap-8 lg:text-sm">
+          {navLinks.map(([href, label]) => (
+            <a key={href} href={href} className="text-white/90 transition-colors hover:text-white">{label}</a>
+          ))}
+        </div>
+        <a href="#villas" className="border border-white/50 px-4 py-2 text-xs font-semibold uppercase tracking-widest md:hidden">
+          Book
+        </a>
       </nav>
 
-        {/* Hero Section */}
-        <section className="relative h-screen w-full overflow-hidden text-white">
-          <motion.div 
-            style={{ 
-              opacity: useTransform(scrollYProgress, [0, 0.2], [1, 0.3])
-            }}
-            className="absolute inset-0 z-0"
-          >
-            {/* Ken Burns animated image with slow zoom and pan */}
-            <motion.div
-              initial={{ scale: 1, x: 0, y: 0 }}
-              animate={{ 
-                scale: [1, 1.15, 1.1, 1.2, 1],
-                x: [0, -20, 10, -10, 0],
-                y: [0, -10, 5, -5, 0]
-              }}
-              transition={{ 
-                duration: 25,
-                repeat: Infinity,
-                repeatType: "reverse",
-                ease: "easeInOut"
-              }}
-              className="absolute inset-0 w-full h-full"
-            >
-              <Image
-                src="/images/hero-aerial.jpg"
-                alt="The Pine Loft aerial view"
-                fill
-                priority
-                className="object-cover object-center brightness-[0.4]"
-              />
-            </motion.div>
-            {/* Subtle floating particles/mist effect */}
-            <div className="absolute inset-0 overflow-hidden">
-              <motion.div
-                initial={{ opacity: 0.1, x: "-100%" }}
-                animate={{ opacity: [0.1, 0.2, 0.1], x: "100%" }}
-                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute top-1/4 w-full h-1/3 bg-gradient-to-r from-transparent via-white/5 to-transparent blur-3xl"
-              />
-              <motion.div
-                initial={{ opacity: 0.1, x: "100%" }}
-                animate={{ opacity: [0.1, 0.15, 0.1], x: "-100%" }}
-                transition={{ duration: 25, repeat: Infinity, ease: "linear", delay: 5 }}
-                className="absolute top-1/2 w-full h-1/4 bg-gradient-to-r from-transparent via-white/3 to-transparent blur-3xl"
-              />
-            </div>
-              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/90" />
-          </motion.div>
-        
-        <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 text-center">
+      {/* Hero */}
+      <section className="relative h-screen min-h-[480px] w-full overflow-hidden text-white supports-[height:100svh]:h-svh">
+        <motion.div style={{ opacity: heroOpacity }} className="absolute inset-0 z-0">
           <motion.div
-            style={{ 
-              y: useTransform(scrollYProgress, [0, 0.5], [0, -80]),
-              opacity: useTransform(scrollYProgress, [0, 0.25], [1, 0])
-            }}
+            initial={{ scale: 1, x: 0, y: 0 }}
+            animate={{ scale: [1, 1.15, 1.1, 1.2, 1], x: [0, -20, 10, -10, 0], y: [0, -10, 5, -5, 0] }}
+            transition={{ duration: 25, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }}
+            className="absolute inset-0 h-full w-full"
           >
-            <motion.h1 
-              initial={{ y: 60, opacity: 0 }}
+            <Image
+              src="/images/hero-aerial.jpg"
+              alt="Aerial view of The Pine Loft"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center brightness-[0.4]"
+            />
+          </motion.div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/90" />
+        </motion.div>
+
+        <div className="relative z-10 flex h-full flex-col items-center justify-center px-4 pb-14 pt-20 text-center md:pt-24">
+          <motion.div style={{ y: textY, opacity: textOpacity }} className="flex flex-col items-center">
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+              <GoogleRatingBadge />
+            </motion.div>
+            <motion.h1
+              initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-4xl text-4xl sm:text-6xl font-light tracking-tight md:text-8xl lg:text-9xl text-balance px-2"
+              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+              className="hero-title mt-4 max-w-full px-2 font-light tracking-tight sm:mt-5"
+              aria-label={TAGLINE}
             >
-              Serenity <span className="italic font-serif text-accent">Redefined</span>
+              <span className="mb-[0.2em] block text-[0.47em] font-light leading-tight tracking-tight">The Pine Loft</span>
+              <span className="block">Serenity</span> <span className="block font-serif italic text-accent">Redefined.</span>
             </motion.h1>
-            <motion.p 
-              initial={{ y: 30, opacity: 0 }}
+            <motion.p
+              initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              transition={{ duration: 1.4, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-6 sm:mt-8 max-w-xl text-base sm:text-lg font-light tracking-wide opacity-70 mx-auto px-2"
+              transition={{ duration: 1, delay: 0.3 }}
+              className="mx-auto mt-[min(2rem,3.5vh)] max-w-xl px-2 text-base font-light tracking-wide text-white/80 sm:text-lg"
             >
-              A premium vacation sanctuary nestled within the lush gardens of Devanahalli, Bengaluru.
+              Two private 2 BHK villas with their own pools and gardens on IVC Road, Devanahalli, Bengaluru.
             </motion.p>
           </motion.div>
         </div>
 
-        <motion.div 
-          style={{ opacity: useTransform(scrollYProgress, [0, 0.05], [1, 0]) }}
-          className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce opacity-40"
+        <motion.a
+          href="#villas"
+          aria-label="Scroll to villas"
+          style={{ opacity: arrowOpacity }}
+          className="absolute bottom-5 left-1/2 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center"
         >
-          <ChevronRight className="rotate-90" size={24} />
-        </motion.div>
+          <ChevronDown className="animate-bounce opacity-70" size={26} />
+        </motion.a>
       </section>
 
-      {/* Villa Selection Section - Refined for better spacing */}
-      <section id="villas-preview" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background">
-        <div className="container mx-auto px-4 sm:px-6">
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="flex flex-col items-center"
-          >
-            {/* Elegant Tab Switcher */}
-            <div className="relative flex gap-8 sm:gap-16 mb-12 sm:mb-24 before:absolute before:bottom-0 before:left-0 before:right-0 before:h-[1px] before:bg-foreground/5">
-              {[1, 2].map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setActiveVilla(v as 1 | 2)}
-                  className="relative pb-6 group"
-                >
-                  <span className={`text-xs uppercase tracking-[0.4em] font-bold transition-colors duration-500 ${
-                    activeVilla === v ? "text-accent" : "text-foreground/30 group-hover:text-foreground/60"
-                  }`}>
-                    Villa No. {v}
-                  </span>
-                  {activeVilla === v && (
-                    <motion.div 
-                      layoutId="activeTab"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent"
-                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
+      {/* Accommodations: the single section for each villa */}
+      <section id="villas" className="bg-card py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <SectionHeading eyebrow="Our Accommodations" center>
+            Private <span className="italic text-accent">Villas</span>
+          </SectionHeading>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeVilla}
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -40 }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 items-center gap-0 lg:gap-20"
-              >
-                <div className="lg:col-span-7 relative aspect-[16/10] overflow-hidden group shadow-2xl">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+            {VILLA_LIST.map((villa) => (
+              <article key={villa.number} className="flex min-w-0 flex-col border border-border bg-background">
+                <Link href={`/villa/${villa.number}`} className="group relative block aspect-[4/3] overflow-hidden">
                   <Image
-                    src={currentVilla.image}
-                    alt={currentVilla.name}
+                    src={villa.photos[0].src}
+                    alt={villa.photos[0].alt}
                     fill
-                    className="object-cover object-center transition-transform duration-[2s] group-hover:scale-105"
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 ring-1 ring-inset ring-foreground/10" />
-                </div>
-                
-                <div className="lg:col-span-5 py-8 sm:py-12 lg:py-0 min-w-0">
-                  <div className="space-y-8 sm:space-y-10">
-                    <div className="space-y-4">
-                      <motion.p 
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.2 }}
-                        className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent font-bold"
-                      >
-                        {currentVilla.subtitle}
-                      </motion.p>
-                      <motion.h3 
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="text-4xl sm:text-5xl lg:text-7xl font-serif leading-tight"
-                      >
-                        {currentVilla.name}
-                      </motion.h3>
-                      <motion.p 
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.4 }}
-                        className="text-lg font-light opacity-50 leading-relaxed max-w-md"
-                      >
-                        {currentVilla.desc}
-                      </motion.p>
-                    </div>
-                    
-                    <motion.div 
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.5 }}
-                      className="flex flex-col sm:flex-row items-start sm:items-center gap-8 pt-10 border-t border-foreground/5"
+                  <div className="absolute right-3 top-3 border border-border bg-background/95 px-3 py-2 text-sm font-medium sm:right-4 sm:top-4">
+                    From {formatInr(priceOf(villa.id))}<span className="ml-0.5 text-xs text-muted-foreground">/night</span>
+                  </div>
+                </Link>
+                <div className="flex flex-1 flex-col gap-4 p-5 sm:p-7">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{villa.brand}</p>
+                    <h3 className="mt-1 font-serif text-3xl">{villa.name}</h3>
+                    <p className="mt-1 text-sm font-medium text-muted-foreground">{villa.concept}</p>
+                  </div>
+                  <p className="leading-relaxed text-foreground/85">{villa.cardText}</p>
+                  <PropertyDetails compact />
+                  <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-stretch lg:flex-row lg:items-center">
+                    <p className="whitespace-nowrap text-sm text-muted-foreground">
+                      From <span className="font-serif text-2xl text-accent">{formatInr(priceOf(villa.id))}</span> / night
+                    </p>
+                    <Link
+                      href={`/villa/${villa.number}`}
+                      className="inline-flex items-center justify-center gap-2 whitespace-nowrap bg-accent px-5 py-3 text-sm font-semibold uppercase tracking-wider xl:px-6 text-accent-foreground transition-colors hover:bg-accent/90"
                     >
-                      <div>
-                        <p className="text-[10px] uppercase tracking-widest opacity-40 mb-1">Nightly rate from</p>
-                        <p className="text-3xl font-light font-serif"><span className="text-accent">{priceOf(activeVilla, currentVilla.price)}</span></p>
-                      </div>
-                      <Link href={currentVilla.link} className="w-full sm:w-auto">
-                        <Button className="w-full sm:w-auto rounded-none bg-accent text-accent-foreground px-12 py-8 uppercase tracking-[0.3em] text-[10px] font-bold hover:bg-accent/90 transition-all duration-500 shadow-xl group">
-                          View Details
-                          <ChevronRight size={14} className="ml-2 transition-transform group-hover:translate-x-1" />
-                        </Button>
-                      </Link>
-                    </motion.div>
+                      View &amp; Book <ChevronRight size={16} />
+                    </Link>
                   </div>
                 </div>
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-4 border border-accent/30 bg-background p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 lg:mt-8">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-accent/10">
+                <Users size={20} className="text-accent" />
+              </div>
+              <div>
+                <h3 className="font-serif text-xl">Book both villas together</h3>
+                <p className="mt-1 text-sm text-foreground/80">
+                  For groups of up to 12 guests. From {formatInr(bothPrice)} / night for both villas.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/villa/1?book=both#booking"
+              className="inline-flex shrink-0 items-center justify-center gap-2 border border-accent px-5 py-3 text-sm font-semibold text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              Book Both Villas <ChevronRight size={16} />
+            </Link>
+          </div>
+
+          <div className="mt-12">
+            <h3 className="mb-4 font-serif text-2xl">Villa No. 1 vs Villa No. 2</h3>
+            <VillaComparison />
+          </div>
+
+          <div className="mt-12 border border-border bg-background p-5 sm:p-7">
+            <h3 className="mb-4 font-serif text-2xl">Pricing &amp; Fees</h3>
+            <div className="grid gap-5 text-sm leading-relaxed text-foreground/85 md:grid-cols-2">
+              <div>
+                <h4 className="mb-1 font-semibold text-foreground">Peak-season &amp; premium pricing</h4>
+                <p>{PRICING_NOTES.peak}</p>
+              </div>
+              <div>
+                <h4 className="mb-1 font-semibold text-foreground">Your booking amount</h4>
+                <p>{PRICING_NOTES.total}</p>
+              </div>
+            </div>
+            <dl className="mt-5 grid gap-5 border-t border-border pt-5 text-sm leading-relaxed md:grid-cols-3">
+              {PRICING_NOTES.fees.map((fee) => (
+                <div key={fee.label}>
+                  <dt className="mb-1 font-semibold">{fee.label}</dt>
+                  <dd className="text-foreground/85">{fee.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </section>
 
-      {/* Experience Section */}
-      <section id="experience" className="relative z-10 bg-background overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-2 min-h-screen">
-            <motion.div
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1 }}
-              className="relative h-[60vh] lg:h-auto overflow-hidden"
-            >
-          <div className="grid grid-cols-2 grid-rows-2 h-full">
-              {[
-                { src: villa1Preview.image, alt: "Villa 1 exterior", label: "Villa 1 Sanctuary" },
-                { src: villa2Preview.image, alt: "Villa 2 exterior", label: "Villa 2 Oasis" },
-                { src: "/images/DSC01429-4-resized-1770219396997.jpg", alt: "Swimming pool", label: "Swimming Pool" },
-                { src: "/images/DSC01222-resized-1770276539175.jpg", alt: "Living room", label: "Living Room" },
-              ].map((item, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.6, delay: i * 0.15 }}
-                    className="relative overflow-hidden group"
-                  >
+      {/* Experience */}
+      <section id="experience" className="bg-background py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <SectionHeading eyebrow="The Experience" center>
+            An escape into <span className="italic text-accent">Lush Greenery</span>
+          </SectionHeading>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {experience.map((item) => (
+              <article key={item.title} className="min-w-0">
+                <div className="relative mb-4 aspect-[4/3] overflow-hidden">
+                  <Image src={item.image} alt={item.title} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+                </div>
+                <h3 className="flex items-start gap-2 font-serif text-xl">
+                  <item.icon size={18} className="mt-1 shrink-0 text-accent" />
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-foreground/80">{item.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Facilities */}
+      <section id="facilities" className="bg-card py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <SectionHeading eyebrow="Facilities">
+            Beyond the <span className="italic text-accent">Living Space</span>
+          </SectionHeading>
+          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+            {facilities.map((item) => (
+              <article key={item.title} className="min-w-0">
+                <div className="relative mb-3 aspect-square overflow-hidden">
+                  <div className={`absolute inset-x-0 top-0 ${item.img2 ? "h-1/2" : "h-full"}`}>
                     <Image
-                      src={item.src}
-                      alt={item.alt}
+                      src={item.img}
+                      alt={item.title}
                       fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-110"
+                      sizes="(min-width: 1024px) 25vw, 50vw"
+                      className="object-cover"
+                      style={{ objectPosition: item.pos }}
                     />
-                  </motion.div>
-                ))}
-              </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ x: 60, opacity: 0 }}
-            whileInView={{ x: 0, opacity: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col justify-center px-4 sm:px-8 lg:px-20 py-12 sm:py-20 lg:py-32 space-y-8 sm:space-y-10 min-w-0"
-          >
-            <div className="space-y-6">
-              <p className="text-xs tracking-[0.3em] sm:tracking-[0.4em] uppercase text-accent font-medium">The Experience</p>
-              <h2 className="text-3xl sm:text-4xl md:text-6xl font-serif font-light leading-[1.1]">
-                An escape into <br />
-                <span className="text-accent italic">Lush Greenery</span>
-              </h2>
-            </div>
-            
-            <p className="text-base sm:text-lg font-light leading-relaxed opacity-60 max-w-lg">
-              Hidden within an expanse of curated gardens, The Pine Loft offers a peaceful retreat for those seeking silence, elegance, and comfort. Every corner is designed to breathe, inspired by nature and refined luxury.
-            </p>
-            
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 pt-8 border-t border-foreground/10">
-              {[
-                { icon: Wifi, label: "High-Speed WiFi" },
-                { icon: Tv, label: "Smart Entertainment" },
-                { icon: Utensils, label: "Full Kitchen" },
-                { icon: Coffee, label: "Premium Coffee" },
-              ].map((item, i) => (
-                <motion.div 
-                  key={i}
-                  initial={{ opacity: 0, y: 10 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: 0.1 * i }}
-                  className="flex items-center gap-3 group cursor-default min-w-0"
-                >
-                  <div className="w-10 h-10 shrink-0 flex items-center justify-center bg-accent/10 group-hover:bg-accent transition-colors duration-300">
-                    <item.icon size={16} className="text-accent group-hover:text-accent-foreground transition-colors" />
                   </div>
-                  <span className="text-sm font-light tracking-wide break-words">{item.label}</span>
-                </motion.div>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4 w-full">
-              <Link href="/villa/1" className="w-full sm:w-auto">
-                <Button className="w-full sm:w-auto rounded-none bg-accent text-accent-foreground px-6 sm:px-10 py-6 hover:bg-accent/90 transition-all duration-500 uppercase tracking-[0.2em] text-[10px] font-bold">
-                  Explore Villa 1
-                </Button>
-              </Link>
-              <Link href="/villa/2" className="w-full sm:w-auto">
-                <Button variant="outline" className="w-full sm:w-auto rounded-none border-foreground/20 px-6 sm:px-10 py-6 hover:bg-foreground hover:text-background transition-all duration-500 uppercase tracking-[0.2em] text-[10px]">
-                  Explore Villa 2
-                </Button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Private Villas Section */}
-      <section id="villas" className="relative z-10 bg-card py-16 sm:py-24 lg:py-48">
-        <div className="container mx-auto px-4 sm:px-8">
-          <motion.div 
-            initial={{ y: 40, opacity: 0 }}
-            whileInView={{ y: 0, opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="mb-12 sm:mb-20 lg:mb-32 text-center"
-          >
-            <h3 className="text-xs tracking-[0.3em] sm:tracking-[0.5em] uppercase opacity-40 font-bold mb-4 sm:mb-6">Our Accommodations</h3>
-            <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif">Private Villas</h2>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-16">
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              whileHover={{ y: -12 }}
-              className="group min-w-0"
-            >
-              <Link href="/villa/1" className="block cursor-pointer">
-                <div className="relative aspect-[4/3] overflow-hidden mb-6 sm:mb-10 shadow-2xl">
-                  <Image
-                    src={villa1Preview.image}
-                    alt="Villa No. 1"
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-4 left-4 sm:bottom-10 sm:left-10 text-white pr-4">
-                    <p className="text-[10px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.4em] font-bold mb-2 sm:mb-4 text-accent">{villa1Preview.subtitle}</p>
-                    <h4 className="text-2xl sm:text-4xl font-serif italic">{villa1Preview.name}</h4>
-                  </div>
-                  <div className="absolute top-3 right-3 sm:top-10 sm:right-10 bg-background/90 backdrop-blur-md px-3 py-2 sm:px-6 sm:py-3 border border-border/50 max-w-[calc(100%-1.5rem)]">
-                    <p className="text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">From {priceOf(1, villa1Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
+                  {item.img2 && (
+                    <div className="absolute inset-x-0 bottom-0 h-1/2 border-t-2 border-card">
+                      <Image src={item.img2} alt="Xbox console" fill sizes="(min-width: 1024px) 25vw, 50vw" className="object-cover" style={{ objectPosition: "center 45%" }} />
+                    </div>
+                  )}
+                  <div className="absolute left-2 top-2 flex h-8 w-8 items-center justify-center bg-background/95 sm:left-3 sm:top-3 sm:h-10 sm:w-10">
+                    <item.icon size={18} className="text-accent" />
                   </div>
                 </div>
-                <p className="max-w-md text-base sm:text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-4 sm:mb-6">
-                  {villa1Preview.desc}
-                </p>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.15 }}
-              whileHover={{ y: -12 }}
-              className="group min-w-0"
-            >
-              <Link href="/villa/2" className="block cursor-pointer">
-                <div className="relative aspect-[4/3] overflow-hidden mb-6 sm:mb-10 shadow-2xl">
-                  <Image
-                    src={villa2Preview.image}
-                    alt="Villa No. 2"
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-4 left-4 sm:bottom-10 sm:left-10 text-white pr-4">
-                    <p className="text-[10px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.4em] font-bold mb-2 sm:mb-4 text-accent">{villa2Preview.subtitle}</p>
-                    <h4 className="text-2xl sm:text-4xl font-serif italic">{villa2Preview.name}</h4>
-                  </div>
-                  <div className="absolute top-3 right-3 sm:top-10 sm:right-10 bg-background/90 backdrop-blur-md px-3 py-2 sm:px-6 sm:py-3 border border-border/50 max-w-[calc(100%-1.5rem)]">
-                    <p className="text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">From {priceOf(2, villa2Preview.price)}<span className="text-[10px] opacity-60 ml-1">/night</span></p>
-                  </div>
-                </div>
-                <p className="max-w-md text-base sm:text-xl font-light opacity-50 group-hover:opacity-100 transition-opacity leading-relaxed mb-4 sm:mb-6">
-                  {villa2Preview.desc}
-                </p>
-              </Link>
-            </motion.div>
+                <h3 className="font-serif text-lg sm:text-xl">{item.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-foreground/80">{item.desc}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-        {/* Facilities Section */}
-        <section className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background overflow-hidden">
-          <motion.div 
-            style={{ x: useTransform(scrollYProgress, [0.4, 1], [200, -200]) }}
-            className="absolute top-0 left-0 max-w-none whitespace-nowrap opacity-[0.02] text-[25vw] font-bold select-none pointer-events-none hidden md:block"
-            aria-hidden
-          >
-            LIFESTYLE • RECREATION • SERENITY • NATURE
-          </motion.div>
-          
-          <div className="container mx-auto px-4 sm:px-8 relative z-10">
-            <div className="flex flex-col md:flex-row gap-8 sm:gap-12 justify-between items-start md:items-end mb-12 sm:mb-20 lg:mb-32">
-              <motion.div 
-                initial={{ y: 40, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8 }}
-                className="max-w-2xl"
-              >
-                <h3 className="text-xs tracking-[0.3em] sm:tracking-[0.5em] uppercase opacity-40 font-bold mb-4 sm:mb-8">Facilities</h3>
-                <h2 className="text-4xl sm:text-6xl md:text-8xl font-serif leading-tight">Beyond the <br /> <span className="text-accent italic">Living Space</span></h2>
-              </motion.div>
-              <motion.p 
-                initial={{ y: 20, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-                className="max-w-xs text-sm sm:text-base font-light leading-relaxed opacity-50 pb-0 md:pb-6"
-              >
-                Our property is designed for active relaxation. From cycling trails to gaming lounges, rediscover your pace.
-              </motion.p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-12 lg:gap-16">
-              {[
-                { title: "Cycling Trails", desc: "Explore the dewy mornings of Devanahalli on scenic trails.", img: "/images/ChatGPT-Image-Feb-5-2026-10_37_16-AM-1770276185397.png", icon: Bike },
-                { title: "PS5 / Xbox Gaming", desc: "Unwind with the latest gaming consoles and titles.", img: "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?q=80&w=2070&auto=format&fit=crop", icon: Gamepad2 },
-                { title: "Barbeque Area", desc: "Enjoy outdoor grilling under the stars.", img: "/images/ChatGPT-Image-Feb-5-2026-10_43_53-AM-1-1770276259198.png", icon: Flame },
-                { title: "Swimming Pool", desc: "Take a refreshing dip in our pristine pool.", img: "/images/DSC01429-4-resized-1770219396997.jpg", icon: Waves },
-                { title: "Board Games", desc: "Classic entertainment for memorable family moments.", img: "https://images.unsplash.com/photo-1632501641765-e568d28b0015?q=80&w=2070&auto=format&fit=crop", icon: Puzzle },
-              { title: "Cricket & Badminton", desc: "Enjoy outdoor sports with equipment provided on-site.", img: "/images/WhatsApp-Image-2026-02-14-at-8.37.28-PM-2-1771343372701.jpeg", icon: Gamepad2 }
-              ].map((item, i) => (
-                <motion.div 
-                  key={i}
-                  initial={{ opacity: 0, y: 60 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-100px" }}
-                  transition={{ duration: 0.8, delay: i * 0.15, ease: [0.22, 1, 0.36, 1] }}
-                  className="group cursor-pointer min-w-0"
-                >
-                  <div className="relative aspect-square overflow-hidden mb-6 sm:mb-10 shadow-2xl">
-                    <Image src={item.img} alt={item.title} fill className="object-cover transition-transform duration-1000 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-                    <div className="absolute top-4 left-4 sm:top-6 sm:left-6 w-10 h-10 sm:w-12 sm:h-12 bg-background/90 backdrop-blur-sm flex items-center justify-center">
-                      <item.icon size={20} className="text-accent" />
-                    </div>
-                  </div>
-                  <h4 className="text-xl sm:text-2xl font-serif mb-2 sm:mb-3 group-hover:text-accent transition-colors duration-300">{item.title}</h4>
-                  <p className="text-sm sm:text-base font-light opacity-40 leading-relaxed">{item.desc}</p>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-      {/* Location Section - Second Last */}
-      <section id="location" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-card overflow-x-hidden">
-        <div className="container mx-auto px-4 sm:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-12 sm:mb-20 lg:mb-32"
-          >
-            <p className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent mb-4 sm:mb-6 font-bold">Our Location</p>
-            <h2 className="text-3xl sm:text-5xl md:text-8xl font-serif px-2">Devanahalli, <span className="italic text-accent">Bengaluru</span></h2>
-          </motion.div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 sm:gap-16 lg:gap-24 mb-16 sm:mb-24 lg:mb-48">
-            <motion.div
-              initial={{ opacity: 0, x: -40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="space-y-8 sm:space-y-12 min-w-0"
-            >
-              <h3 className="text-3xl sm:text-4xl lg:text-5xl font-serif leading-tight">Where Nature Meets <br /><span className="text-accent italic">Convenience</span></h3>
-              <div className="space-y-6 sm:space-y-8 text-base sm:text-xl font-light opacity-60 leading-relaxed max-w-xl">
-                <p>
-                  The Pine Loft is situated within Orchid Nirvana, a thoughtfully planned residential community 
-                  in Devanahalli&apos;s North Campus Road. Surrounded by curated gardens and pine groves, our villas 
-                  offer a sanctuary that feels miles away from the city bustle.
-                </p>
-                <p>
-                  Kempegowda International Airport is just a 15-minute drive, 
-                  making us the ideal base for business travelers or those catching early flights. The historic 
-                  Devanahalli town, with its 500-year-old fort, is just around the corner.
-                </p>
-              </div>
-              <div className="p-6 sm:p-12 bg-background/50 border border-border/50 backdrop-blur-sm">
-                <p className="text-xs font-bold uppercase tracking-[0.3em] mb-4 sm:mb-6 opacity-40">Full Address</p>
-                <p className="text-base sm:text-xl font-light leading-relaxed break-words">
-                  Plot no. 22, Orchid Nirvana, Cambridge North Campus Rd, Devanahalli, Bengaluru, Karnataka 562110
-                </p>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 40 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="space-y-4 sm:space-y-8 min-w-0"
-            >
-              {[
-                { icon: Plane, label: "From Airport", desc: "15 minutes via NH44. Head towards Devanahalli town." },
-                { icon: Car, label: "From City Center", desc: "50-60 minutes. Best route via Hebbal flyover." }
-              ].map((item, i) => (
-                <motion.div 
-                  key={i}
-                  whileHover={{ x: 10, backgroundColor: "rgba(var(--accent), 0.02)" }}
-                  className="flex items-start gap-4 sm:gap-8 p-5 sm:p-10 bg-background border border-border/50 transition-all cursor-default group"
-                >
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 flex items-center justify-center bg-accent/5 group-hover:bg-accent transition-colors duration-500">
-                    <item.icon className="text-accent group-hover:text-accent-foreground transition-colors duration-500" size={24} />
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-xl sm:text-2xl font-serif mb-2 group-hover:text-accent transition-colors duration-500">{item.label}</h4>
-                    <p className="text-sm sm:text-base opacity-50 font-light leading-relaxed">{item.desc}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-              {nearbyAttractions.map((attraction, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: i * 0.1 }}
-                  className="bg-background border border-border/50 group hover:border-accent/30 transition-all duration-500 overflow-hidden min-w-0"
-                >
-                  <div className="relative h-48 overflow-hidden">
-                    <Image 
-                      src={attraction.image} 
-                      alt={attraction.name} 
-                      fill 
-                      className="object-cover transition-transform duration-700 group-hover:scale-110" 
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-                      <div className="w-10 h-10 shrink-0 bg-background/90 backdrop-blur-sm flex items-center justify-center">
-                        <attraction.icon size={18} className="text-accent" />
-                      </div>
-                      <div className="text-right text-white">
-                        <p className="text-sm font-medium">{attraction.distance}</p>
-                        <p className="text-xs opacity-70 flex items-center gap-1 justify-end">
-                          <Clock size={10} /> {attraction.time}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-5 sm:p-8">
-                    <h4 className="text-lg sm:text-xl font-serif mb-3 group-hover:text-accent transition-colors duration-500">{attraction.name}</h4>
-                    <p className="text-sm font-light opacity-50 leading-relaxed">{attraction.description}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+      {/* Reviews */}
+      <section id="testimonials" className="overflow-x-hidden bg-background py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <SectionHeading eyebrow="Guest Reviews" center>
+            A Stay Worth <span className="italic text-accent">Coming Back To.</span>
+          </SectionHeading>
+          <GuestReviews />
         </div>
       </section>
 
-      {/* Testimonials Section - Last Section */}
-      <section id="testimonials" className="relative z-10 py-16 sm:py-24 lg:py-48 bg-background overflow-x-hidden">
-        <div className="container mx-auto px-4 sm:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-12 sm:mb-20 lg:mb-32"
-          >
-            <p className="text-xs uppercase tracking-[0.3em] sm:tracking-[0.5em] text-accent mb-4 sm:mb-6 font-bold">Guest Voices</p>
-            <h2 className="text-3xl sm:text-5xl md:text-8xl font-serif px-2">Stories of <span className="italic text-accent">Serenity</span></h2>
-          </motion.div>
+      {/* Location */}
+      <section id="location" className="bg-card py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <SectionHeading eyebrow="Our Location" center>
+            IVC Road, Devanahalli, <span className="italic text-accent">Bengaluru</span>
+          </SectionHeading>
+          <LocationDetails />
+        </div>
+      </section>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 md:gap-8 mb-16 sm:mb-24 lg:mb-32">
-              {guestStats.map((stat, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  className="bg-card p-4 sm:p-8 md:p-12 border border-border/50 text-center hover:border-accent/30 transition-all duration-500 shadow-sm min-w-0"
-                >
-                  <p className="text-2xl sm:text-4xl md:text-5xl font-serif text-accent mb-2 sm:mb-3 break-words">{stat.value}</p>
-                  <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.3em] opacity-40 font-bold leading-snug">{stat.label}</p>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Google Reviews - Elfsight Widget */}
-              <div className="mb-16 sm:mb-32 overflow-x-hidden max-w-full">
-                <div className="elfsight-app-e2948864-f14e-4004-9fb8-53d4cb707e41 max-w-full" data-elfsight-app-lazy></div>
-              </div>
-          </div>
-        </section>
+      {/* FAQ */}
+      <section id="faq" className="bg-background py-14 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 sm:px-8">
+          <SectionHeading eyebrow="Guest Information" center>
+            Frequently Asked <span className="italic text-accent">Questions</span>
+          </SectionHeading>
+          <FaqList />
+        </div>
+      </section>
 
       {/* Footer */}
-      <footer className="relative z-10 bg-background border-t border-foreground/10 py-16 sm:py-24 pb-28 sm:pb-24">
-        <div className="container mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 sm:gap-16">
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="space-y-6"
-            >
-              <div className="text-2xl font-bold tracking-[0.2em] uppercase">The Pine Loft</div>
-              <p className="text-sm font-light opacity-50 leading-relaxed max-w-xs">
-                Plot no. 22, Orchid Nirvana Cambridge North Campus Rd, Devanahalli, Bengaluru, Karnataka.
-              </p>
-            </motion.div>
-              <motion.div 
-                initial={{ y: 20, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.1 }}
-                className="space-y-12"
-              >
-                <div className="space-y-6">
-                  <h5 className="text-xs uppercase tracking-widest font-bold opacity-30">Get in Touch</h5>
-                  <ContactForm />
-                </div>
-                <div className="space-y-4">
-                  <h5 className="text-xs uppercase tracking-widest font-bold opacity-30">Contact Us</h5>
-                  <div className="space-y-3">
-                    <a href="tel:+919845326027" className="flex items-center gap-3 text-base sm:text-lg font-light hover:text-accent transition-colors group min-w-0">
-                      <Phone size={18} className="text-accent shrink-0" />
-                      <span className="underline underline-offset-8 break-all">+91 98453 26027</span>
+      <footer id="contact" className="border-t border-border bg-card pb-24 pt-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[1fr_1.3fr_0.8fr]">
+            <div className="min-w-0 space-y-5">
+              <div>
+                <p className="text-xl font-bold uppercase tracking-[0.18em]">The Pine Loft</p>
+                <p className="mt-1 font-serif italic text-accent">Serenity Redefined.</p>
+              </div>
+              <address className="max-w-sm text-sm not-italic leading-relaxed text-foreground/80">{ADDRESS}</address>
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-accent">Contact Us</h3>
+                <a href="tel:+919845326027" className="flex items-center gap-3 hover:text-accent">
+                  <Phone size={16} className="shrink-0 text-accent" /> +91 98453 26027
+                </a>
+                <a href="mailto:thepineloftblr@gmail.com" className="flex min-w-0 items-center gap-3 hover:text-accent">
+                  <Mail size={16} className="shrink-0 text-accent" />
+                  <span className="break-all">thepineloftblr@gmail.com</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="mb-5 text-xs font-semibold uppercase tracking-widest text-accent">Get in Touch</h3>
+              <ContactForm />
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="mb-5 text-xs font-semibold uppercase tracking-widest text-accent">Social Media</h3>
+              <ul className="space-y-3">
+                <li>
+                  <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 hover:text-accent">
+                    <Instagram size={18} className="text-accent" /> Instagram
+                  </a>
+                </li>
+                {VILLA_LIST.map((v) => (
+                  <li key={v.number}>
+                    <a href={v.airbnb} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 hover:text-accent">
+                      <HomeIcon size={18} className="text-accent" /> Airbnb ({v.name})
                     </a>
-                    <a href="mailto:thepineloftblr@gmail.com" className="flex items-center gap-3 text-base sm:text-lg font-light hover:text-accent transition-colors group min-w-0">
-                      <Mail size={18} className="text-accent shrink-0" />
-                      <span className="underline underline-offset-8 break-all">thepineloftblr@gmail.com</span>
-                    </a>
-                  </div>
-                </div>
-              </motion.div>
-            <motion.div 
-              initial={{ y: 20, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="space-y-6 flex flex-col items-start md:items-end"
-            >
-              <h5 className="text-xs uppercase tracking-widest font-bold opacity-30">Social</h5>
-                <div className="flex gap-6 text-sm font-light opacity-60">
-                  <a href="#" className="hover:opacity-100 hover:text-accent transition-all">Instagram</a>
-                </div>
-            </motion.div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="mt-12 sm:mt-24 pt-8 border-t border-foreground/5 flex flex-col sm:flex-row gap-2 justify-between items-start sm:items-center text-[10px] uppercase tracking-widest opacity-30">
-            <span>© 2024 The Pine Loft</span>
-            <span>Made with Serenity</span>
+          <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+            <span>© {new Date().getFullYear()} The Pine Loft. All rights reserved.</span>
+            <span>{TAGLINE}</span>
           </div>
         </div>
       </footer>

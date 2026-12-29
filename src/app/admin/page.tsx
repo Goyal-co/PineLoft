@@ -164,7 +164,7 @@ export default function AdminDashboard() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Update failed");
-      toast.success(action === "confirm" ? "Booking confirmed" : "Request cancelled — dates released");
+      toast.success(action === "confirm" ? "Booking confirmed" : "Request cancelled, dates released");
       await fetchData();
     } catch (error: any) {
       toast.error(error.message || "Failed to update booking");
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
       if (!res.ok) throw new Error(json.error || "Failed to save feeds");
       feedsDirty.current = false;
       setFeedMeta(json.feeds || []);
-      toast.success("Calendar links saved — auto-sync is enabled");
+      toast.success("Calendar links saved. Auto-sync is enabled");
       return true;
     } catch (error: any) {
       toast.error(error.message || "Failed to save calendar links");
@@ -488,10 +488,11 @@ export default function AdminDashboard() {
                                   <div className="flex items-center gap-2 text-sm">
                                     <Tag size={14} className="text-neutral-400" />
                                     {getVillaName(booking.villa_id)}
+                                    {booking.guests ? ` · ${booking.guests} guest${booking.guests > 1 ? "s" : ""}` : ""}
                                   </div>
                                   <div className="flex items-center gap-2 text-sm">
                                     <CalendarCheck size={14} className="text-neutral-400" />
-                                    {format(new Date(booking.check_in), 'dd MMM')} — {format(new Date(booking.check_out), 'dd MMM yyyy')}
+                                    {format(new Date(booking.check_in), 'dd MMM')} to {format(new Date(booking.check_out), 'dd MMM yyyy')}
                                   </div>
                                   {(booking.payment_status === 'pending' || booking.payment_status === 'reserved') && booking.hold_expires_at && (
                                     <div className="flex items-center gap-2 text-sm text-amber-700">
@@ -693,7 +694,7 @@ export default function AdminDashboard() {
                       <strong>Airbnb:</strong> Listing → Pricing &amp; availability → Calendar sync → Export calendar.
                     </p>
                     <p>
-                      <strong>MakeMyTrip:</strong> Paste the export (downloadCalendar) link MMT gives for each room. If the status below says &ldquo;No such room calendar exists&rdquo;, MMT no longer recognises that link &mdash; copy a fresh one from the MMT extranet. To block MMT from our side, paste our link from &ldquo;Your export URLs&rdquo; below into MMT&apos;s import-calendar field.
+                      <strong>MakeMyTrip:</strong> Paste the export (downloadCalendar) link MMT gives for each room. If the status below says &ldquo;No such room calendar exists&rdquo;, MMT no longer recognises that link, so copy a fresh one from the MMT extranet. To block MMT from our side, paste our link from &ldquo;Your export URLs&rdquo; below into MMT&apos;s import-calendar field.
                     </p>
                     <p>
                       Auto-sync also runs when guests open villa calendars / check availability (throttled to ~10 minutes).
@@ -714,10 +715,10 @@ export default function AdminDashboard() {
 
                   <div className="space-y-4">
                     {[
-                      { label: "MakeMyTrip · Villa 1 — paste in MMT Import calendar", id: "mmt-villa-1" },
-                      { label: "MakeMyTrip · Villa 2 — paste in MMT Import calendar", id: "mmt-villa-2" },
-                      { label: "Airbnb · Villa 1 — paste in Airbnb Import calendar", id: "airbnb-villa-1" },
-                      { label: "Airbnb · Villa 2 — paste in Airbnb Import calendar", id: "airbnb-villa-2" },
+                      { label: "MakeMyTrip · Villa 1: paste in MMT Import calendar", id: "mmt-villa-1" },
+                      { label: "MakeMyTrip · Villa 2: paste in MMT Import calendar", id: "mmt-villa-2" },
+                      { label: "Airbnb · Villa 1: paste in Airbnb Import calendar", id: "airbnb-villa-1" },
+                      { label: "Airbnb · Villa 2: paste in Airbnb Import calendar", id: "airbnb-villa-2" },
                     ].map((item) => (
                       <div key={item.id} className="bg-neutral-50 p-4 rounded-lg">
                         <p className="text-xs font-bold uppercase tracking-widest text-neutral-400 mb-2">{item.label}</p>

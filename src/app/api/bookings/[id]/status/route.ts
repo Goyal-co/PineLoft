@@ -35,6 +35,7 @@ export async function POST(
       guestName: booking.guest_name,
       guestEmail: booking.guest_email,
       guestPhone: booking.guest_phone,
+      guests: booking.guests ?? null,
       totalPrice: Number(booking.total_price) || 0,
       siteUrl: req.nextUrl.origin,
     };

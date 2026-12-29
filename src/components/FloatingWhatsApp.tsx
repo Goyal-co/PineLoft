@@ -1,12 +1,17 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useSiteSettings } from "@/lib/use-site-settings";
 import { whatsappUrl } from "@/lib/phone";
+import { bookingWhatsappMessage, getBookingDraft, subscribeBookingDraft } from "@/lib/booking-draft";
 
 export default function FloatingWhatsApp() {
   // Number + opening message are set by the admin (Admin → Settings).
+  // On a villa page the message also carries the stay the guest is filling in.
   const { whatsapp, whatsappMessage } = useSiteSettings();
-  const waUrl = whatsappUrl(whatsapp, whatsappMessage);
+  const draft = useSyncExternalStore(subscribeBookingDraft, getBookingDraft, () => null);
+  const message = draft ? bookingWhatsappMessage(draft, whatsappMessage) : whatsappMessage;
+  const waUrl = whatsappUrl(whatsapp, message);
 
   return (
     <a

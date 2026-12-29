@@ -1,5 +1,6 @@
 import { HOLD_HOURS } from '@/lib/bookings';
 import { DEFAULT_WHATSAPP, formatWhatsapp, whatsappUrl } from '@/lib/phone';
+import { ADDRESS } from '@/lib/site-content';
 
 export type BookingMailPayload = {
   id?: string;
@@ -9,6 +10,7 @@ export type BookingMailPayload = {
   guestName: string;
   guestEmail: string;
   guestPhone: string;
+  guests?: number | null;
   totalPrice: number;
   holdExpiresAt?: string | Date | null;
   siteUrl?: string;
@@ -19,10 +21,10 @@ export type BookingMailPayload = {
 export type MailKind = 'hold-admin' | 'hold-guest' | 'confirmed-admin' | 'confirmed-guest' | 'cancelled-admin' | 'cancelled-guest';
 
 const VILLA_IMAGES: Record<string, string> = {
-  'Villa 1': '/images/DSC01435-1-resized-1766657865657.jpg',
-  'Villa 2': '/images/villa-2-cover.jpg',
-  'Villa No. 1': '/images/DSC01435-1-resized-1766657865657.jpg',
-  'Villa No. 2': '/images/villa-2-cover.jpg',
+  'Villa 1': '/images/gallery/villa-1/dsc01435.jpg',
+  'Villa 2': '/images/gallery/villa-2/exterior-2.jpg',
+  'Villa No. 1': '/images/gallery/villa-1/dsc01435.jpg',
+  'Villa No. 2': '/images/gallery/villa-2/exterior-2.jpg',
 };
 
 function toGoogleDate(value: string) {
@@ -32,11 +34,11 @@ function toGoogleDate(value: string) {
 /** Google Calendar + .ics links for a confirmed stay (guest confirmation email only). */
 function calendarLinksHtml(base: string, booking: BookingMailPayload) {
   if (!booking.id) return '';
-  const title = encodeURIComponent(`Stay at The Pine Loft — ${booking.villaName}`);
+  const title = encodeURIComponent(`Stay at The Pine Loft, ${booking.villaName}`);
   const details = encodeURIComponent(
     `Confirmed stay at ${booking.villaName}. Guest: ${booking.guestName}. The Pine Loft, Devanahalli, Bengaluru.`
   );
-  const location = encodeURIComponent('The Pine Loft, Devanahalli, Bengaluru, Karnataka');
+  const location = encodeURIComponent(`The Pine Loft, ${ADDRESS}`);
   const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${toGoogleDate(booking.checkIn)}/${toGoogleDate(booking.checkOut)}&details=${details}&location=${location}`;
   const icsUrl = `${base}/api/bookings/${encodeURIComponent(booking.id)}/ics`;
 
@@ -108,42 +110,42 @@ const COPY: Record<MailKind, { eyebrow: string; title: string; intro: (b: Bookin
     title: 'A new stay is waiting',
     intro: (b) => `${b.guestName} requested ${b.villaName}. Those nights are blocked for ${HOLD_HOURS} hours while you collect payment.`,
     note: (b) => `The hold ends ${holdText(b)}. Confirm the booking after payment, or cancel it to release the dates immediately.`,
-    subject: (b) => `Dates held — ${b.villaName} · ${b.guestName}`,
+    subject: (b) => `Dates held: ${b.villaName} · ${b.guestName}`,
   },
   'hold-guest': {
     eyebrow: 'Request received',
     title: 'Your dates are held',
     intro: (b) => `Thank you, ${b.guestName}. We have received your request for ${b.villaName} and held the dates for ${HOLD_HOURS} hours.`,
     note: (b) => `Our team will contact you before ${holdText(b)} to arrange payment. The dates stay reserved only until then.`,
-    subject: (b) => `Request received — ${b.villaName}`,
+    subject: (b) => `Request received: ${b.villaName}`,
   },
   'confirmed-admin': {
     eyebrow: 'Confirmed',
     title: 'The stay is confirmed',
     intro: (b) => `${b.guestName}'s stay at ${b.villaName} is now confirmed. The dates remain blocked.`,
     note: () => 'The calendar block is permanent until you cancel the booking.',
-    subject: (b) => `Booking confirmed — ${b.villaName} · ${b.guestName}`,
+    subject: (b) => `Booking confirmed: ${b.villaName} · ${b.guestName}`,
   },
   'confirmed-guest': {
     eyebrow: 'Confirmed',
     title: 'Your stay is confirmed',
     intro: (b) => `${b.guestName}, your stay at ${b.villaName} is confirmed. We look forward to welcoming you.`,
     note: () => 'These dates are reserved for you. Add the stay to your calendar below. If your plans change, message us on WhatsApp.',
-    subject: (b) => `Booking confirmed — ${b.villaName}`,
+    subject: (b) => `Booking confirmed: ${b.villaName}`,
   },
   'cancelled-admin': {
     eyebrow: 'Released',
     title: 'The hold has been released',
     intro: (b) => `${b.guestName}'s request for ${b.villaName} is cancelled. Those dates are open again.`,
     note: () => 'The calendar no longer blocks these nights.',
-    subject: (b) => `Request cancelled — ${b.villaName} · ${b.guestName}`,
+    subject: (b) => `Request cancelled: ${b.villaName} · ${b.guestName}`,
   },
   'cancelled-guest': {
     eyebrow: 'Released',
     title: 'Your request has been released',
     intro: (b) => `${b.guestName}, your request for ${b.villaName} is no longer holding those dates.`,
     note: () => 'If you would still like to stay, send a new request or message us on WhatsApp.',
-    subject: (b) => `Request released — ${b.villaName}`,
+    subject: (b) => `Request released: ${b.villaName}`,
   },
 };
 
@@ -167,7 +169,14 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     Math.round((new Date(`${booking.checkOut.slice(0, 10)}T00:00:00Z`).getTime() - new Date(`${booking.checkIn.slice(0, 10)}T00:00:00Z`).getTime()) / 86400000)
   );
   const average = nights > 0 && booking.totalPrice > 0 ? Math.round(booking.totalPrice / nights) : 0;
-  const ctaHref = isAdmin ? `${base}/admin` : whatsappUrl(whatsapp);
+  const guestMessage = [
+    'Hello! I am writing about my booking at The Pine Loft.',
+    `Villa: ${booking.villaName}`,
+    `Check-in: ${prettyDate(booking.checkIn)}`,
+    `Check-out: ${prettyDate(booking.checkOut)}`,
+    booking.guests ? `Guests: ${booking.guests}` : '',
+  ].filter(Boolean).join('\n');
+  const ctaHref = isAdmin ? `${base}/admin` : whatsappUrl(whatsapp, guestMessage);
   const ctaLabel = isAdmin ? 'Open admin' : 'WhatsApp us';
   const eyebrowColor = kind.startsWith('cancelled') ? '#8a7b68' : '#2d503e';
 
@@ -177,7 +186,8 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     row('Departure', esc(prettyDate(booking.checkOut))),
     nights > 0 ? row('Nights', String(nights)) : '',
     row('Guest', esc(booking.guestName)),
-    isAdmin ? row('Email', esc(booking.guestEmail || '—')) : '',
+    booking.guests ? row('Guests', String(booking.guests)) : '',
+    isAdmin ? row('Email', esc(booking.guestEmail || 'Not provided')) : '',
     isAdmin ? row('Phone', esc(booking.guestPhone)) : '',
     average ? row('Average rate', esc(`${money(average)} / night`)) : '',
     row('Total', esc(money(booking.totalPrice))),
@@ -213,7 +223,7 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
           <a href="${ctaHref}" style="display:inline-block;margin-top:18px;background:#2d503e;color:#f6f1e7;text-decoration:none;font-family:Georgia,'Times New Roman',serif;font-size:13px;letter-spacing:0.16em;text-transform:uppercase;padding:14px 22px;">${ctaLabel}</a>
         </td></tr>
         <tr><td style="background:#efe8dc;padding:22px 32px;">
-          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">Devanahalli, Bengaluru<br/>WhatsApp ${esc(whatsappLabel)}<br/>thepineloftblr@gmail.com</p>
+          <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:13px;line-height:1.6;color:#6d6256;">${esc(ADDRESS)}<br/>WhatsApp ${esc(whatsappLabel)}<br/>thepineloftblr@gmail.com</p>
         </td></tr>
       </table>
     </td></tr>
@@ -222,7 +232,7 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
 </html>`;
 
   const text = [
-    'The Pine Loft — Serenity Redefined',
+    'The Pine Loft, Serenity Redefined',
     copy.eyebrow,
     copy.title,
     '',
@@ -233,7 +243,8 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     `Departure: ${prettyDate(booking.checkOut)}`,
     nights > 0 ? `Nights: ${nights}` : '',
     `Guest: ${booking.guestName}`,
-    isAdmin ? `Email: ${booking.guestEmail || '—'}` : '',
+    booking.guests ? `Guests: ${booking.guests}` : '',
+    isAdmin ? `Email: ${booking.guestEmail || 'Not provided'}` : '',
     isAdmin ? `Phone: ${booking.guestPhone}` : '',
     average ? `Average rate: ${money(average)} / night` : '',
     `Total: ${money(booking.totalPrice)}`,
@@ -242,7 +253,7 @@ export function renderBookingEmail(kind: MailKind, booking: BookingMailPayload) 
     '',
     copy.note(booking),
     kind === 'confirmed-guest' && booking.id
-      ? `Add to Google Calendar: https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Stay at The Pine Loft — ${booking.villaName}`)}&dates=${toGoogleDate(booking.checkIn)}/${toGoogleDate(booking.checkOut)}`
+      ? `Add to Google Calendar: https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`Stay at The Pine Loft, ${booking.villaName}`)}&dates=${toGoogleDate(booking.checkIn)}/${toGoogleDate(booking.checkOut)}`
       : '',
     kind === 'confirmed-guest' && booking.id
       ? `Download calendar (.ics): ${base}/api/bookings/${booking.id}/ics`

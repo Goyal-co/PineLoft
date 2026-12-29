@@ -5,6 +5,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { phoneDigits } from "@/lib/phone";
 
 type Villa = { id: string; name: string };
 
@@ -60,7 +61,7 @@ export default function AdminManualBooking({
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not create booking");
-      toast.success("Booking confirmed — dates blocked");
+      toast.success("Booking confirmed, dates blocked");
       onCreated();
       onClose();
     } catch (err: any) {
@@ -138,9 +139,10 @@ export default function AdminManualBooking({
               <label className={label}>Phone</label>
               <input
                 type="tel"
+                inputMode="numeric"
                 className={field}
                 value={guestPhone}
-                onChange={(e) => setGuestPhone(e.target.value)}
+                onChange={(e) => setGuestPhone(phoneDigits(e.target.value))}
                 required
               />
             </div>

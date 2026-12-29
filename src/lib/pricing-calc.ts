@@ -113,6 +113,6 @@ export function formatInr(amount: number): string {
 }
 
 export const DEFAULT_PRICING: Record<string, VillaPricing> = {
-  'a28724b5-42cd-437c-b3ef-92e63ef4b4ae': { base_price: 12500, weekday_prices: [null, null, null, null, null, null, null], overrides: [] },
-  '2e959d55-8da9-46f1-8efa-e26d4a41b39f': { base_price: 14000, weekday_prices: [null, null, null, null, null, null, null], overrides: [] },
+  'a28724b5-42cd-437c-b3ef-92e63ef4b4ae': { base_price: 18500, weekday_prices: [null, null, null, null, null, null, null], overrides: [] },
+  '2e959d55-8da9-46f1-8efa-e26d4a41b39f': { base_price: 18500, weekday_prices: [null, null, null, null, null, null, null], overrides: [] },
 };

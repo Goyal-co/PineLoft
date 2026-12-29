@@ -20,6 +20,7 @@ export type BookingRow = {
   created_at: string | Date;
   /** Guest/reservation details published by Airbnb / MakeMyTrip in their calendar (imports only). */
   external_details?: string | null;
+  guests?: number | null;
 };
 
 export function toDateString(value: string | Date): string {
@@ -83,6 +84,7 @@ async function runSchema() {
   }
 
   await query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS external_details text`);
+  await query(`ALTER TABLE bookings ADD COLUMN IF NOT EXISTS guests integer`);
 
   await query(`
     CREATE TABLE IF NOT EXISTS contact_submissions (

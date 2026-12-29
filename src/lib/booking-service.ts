@@ -30,6 +30,7 @@ export async function queryBookingInsert(input: {
   guest_phone: string;
   total_price: number;
   hold_expires_at: Date;
+  guests?: number | null;
 }) {
   await ensureSchema();
   const id = newId();
@@ -37,8 +38,8 @@ export async function queryBookingInsert(input: {
     `INSERT INTO bookings (
       id, villa_id, check_in, check_out, guest_name, guest_email, guest_phone,
       total_price, payment_status, hold_expires_at,
-      razorpay_order_id, razorpay_payment_id, created_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,'DIRECT_BOOKING','BYPASS_PAYMENT',to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
+      razorpay_order_id, razorpay_payment_id, created_at, guests
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,'DIRECT_BOOKING','BYPASS_PAYMENT',to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),$10)`,
     [
       id,
       input.villa_id,
@@ -49,6 +50,7 @@ export async function queryBookingInsert(input: {
       input.guest_phone,
       input.total_price,
       input.hold_expires_at.toISOString(),
+      input.guests ?? null,
     ]
   );
   const booking = await getBookingById(id);
@@ -161,7 +163,7 @@ export async function confirmBooking(id: string) {
     new Date(booking.hold_expires_at).getTime() <= Date.now()
   ) {
     await query(`UPDATE bookings SET payment_status = 'cancelled' WHERE id = $1`, [id]);
-    throw new Error('Hold expired — ask the guest to request again');
+    throw new Error('Hold expired. Please ask the guest to request again');
   }
 
   await query(
