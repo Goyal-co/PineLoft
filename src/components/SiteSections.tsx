@@ -57,13 +57,13 @@ export function GoogleRatingBadge() {
   );
 }
 
-export function PropertyDetails({ compact = false }: { compact?: boolean }) {
+export function PropertyDetails() {
   return (
-    <dl className={`grid gap-px border border-border bg-border ${compact ? "grid-cols-2 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-5"}`}>
+    <dl className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3">
       {PROPERTY_DETAILS.map((d, i) => (
         <div
           key={d.label}
-          className={`min-w-0 bg-background px-3 py-3 ${i === 4 ? (compact ? "col-span-2" : "col-span-2 xl:col-span-1") : ""}`}
+          className={`min-w-0 bg-background px-3 py-3 ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}
         >
           <dt className="text-xs text-muted-foreground">{d.label}</dt>
           <dd className="mt-0.5 whitespace-nowrap font-medium text-foreground">{d.value}</dd>
@@ -78,7 +78,7 @@ export function VillaComparison() {
     { label: "Design", get: (v: (typeof VILLA_LIST)[number]) => v.concept },
     { label: "Layout", get: (v: (typeof VILLA_LIST)[number]) => v.layout.map((l) => `${l.floor}: ${l.text}`).join(". ") + "." },
     { label: "Outdoor spaces", get: (v: (typeof VILLA_LIST)[number]) => v.outdoor },
-    { label: "Beds", get: (v: (typeof VILLA_LIST)[number]) => v.sleeping.map((s) => s.beds).join(" and ") },
+    { label: "Beds", get: () => "Queen size bed in each bedroom" },
     { label: "Gaming", get: (v: (typeof VILLA_LIST)[number]) => (v.number === 1 ? "Xbox" : "PS5") },
   ];
   return (

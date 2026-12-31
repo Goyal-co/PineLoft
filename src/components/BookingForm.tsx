@@ -613,7 +613,7 @@ export default function BookingForm({ villaId, villaName }: BookingFormProps) {
             {both
               ? "Up to 6 guests in each villa."
               : guests > 4
-                ? "Extra floor mattresses are provided for the 5th and 6th guests."
+                ? "Each bedroom has a queen size bed."
                 : "More than 6 guests? Choose Both villas above."}
           </p>
         </div>

@@ -178,7 +178,7 @@ export default function Home() {
                     <p className="mt-1 text-sm font-medium text-muted-foreground">{villa.concept}</p>
                   </div>
                   <p className="leading-relaxed text-foreground/85">{villa.cardText}</p>
-                  <PropertyDetails compact />
+                  <PropertyDetails />
                   <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between md:flex-col md:items-stretch lg:flex-row lg:items-center">
                     <p className="whitespace-nowrap text-sm text-muted-foreground">
                       From <span className="font-serif text-2xl text-accent">{formatInr(priceOf(villa.id))}</span> / night

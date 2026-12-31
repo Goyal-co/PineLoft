@@ -24,7 +24,7 @@ export default function VillaPage({ number }: { number: 1 | 2 }) {
   const step = (delta: number) => setSelected((i) => (i + delta + photos.length) % photos.length);
 
   const amenities = [
-    { icon: Bed, label: "2 Bedrooms", desc: villa.sleeping.map((s) => s.beds).join(" and ") },
+    { icon: Bed, label: "2 Bedrooms", desc: "Queen size bed in each bedroom" },
     { icon: Bath, label: "2 Bathrooms", desc: "One for each bedroom" },
     { icon: Waves, label: "Private Pool", desc: "For your group only" },
     { icon: Trees, label: "Garden", desc: number === 1 ? "Fenced garden with a hammock" : "Lawn and outdoor dining" },
@@ -153,12 +153,7 @@ export default function VillaPage({ number }: { number: 1 | 2 }) {
                       <span className="font-semibold">{s.room}:</span> {s.beds}
                     </li>
                   ))}
-                  <li className="flex items-center gap-2">
-                    <Bed size={16} className="text-accent" />
-                    <span className="font-semibold">Guests 5 &amp; 6:</span> Extra floor mattresses
-                  </li>
                 </ul>
-                <p className="mt-3 text-sm leading-relaxed text-foreground/85">{villa.extraGuests}</p>
               </div>
             </section>
 

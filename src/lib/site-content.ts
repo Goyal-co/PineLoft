@@ -25,8 +25,6 @@ export const GUEST_STATS = [
 ];
 
 export const PROPERTY_DETAILS = [
-  { label: "Plot Area", value: "5,000 Sq. Ft." },
-  { label: "Built-up Area", value: "1,600 Sq. Ft." },
   { label: "Floors", value: "G+1" },
   { label: "Bedrooms", value: "2 BHK" },
   { label: "Guest Capacity", value: "6 Guests" },
@@ -86,11 +84,10 @@ export const VILLAS: Record<1 | 2, Villa> = {
     ],
     outdoor: "Private pool, fenced garden, hammock, outdoor shower and a balcony overlooking the greenery.",
     sleeping: [
-      { room: "Bedroom 1", beds: "1 king bed" },
-      { room: "Bedroom 2", beds: "1 queen bed" },
+      { room: "Bedroom 1", beds: "1 queen size bed" },
+      { room: "Bedroom 2", beds: "1 queen size bed" },
     ],
-    extraGuests:
-      "The two bedrooms sleep up to 4 guests. For the 5th and 6th guests, extra floor mattresses with linen are provided in the bedroom and living room.",
+    extraGuests: "Each bedroom has a queen size bed.",
     airbnb: "https://www.airbnb.co.in/rooms/52341561",
     photos: [
       gallery(1, "dsc01435", "Front view of Villa No. 1"),
@@ -136,11 +133,10 @@ export const VILLAS: Record<1 | 2, Villa> = {
     ],
     outdoor: "Private pool, lawn, outdoor dining area and an upstairs balcony.",
     sleeping: [
-      { room: "Bedroom 1", beds: "1 king bed" },
-      { room: "Bedroom 2", beds: "1 king bed" },
+      { room: "Bedroom 1", beds: "1 queen size bed" },
+      { room: "Bedroom 2", beds: "1 queen size bed" },
     ],
-    extraGuests:
-      "The two bedrooms sleep up to 4 guests. For the 5th and 6th guests, extra floor mattresses with linen are provided.",
+    extraGuests: "Each bedroom has a queen size bed.",
     airbnb: "https://www.airbnb.co.in/rooms/1274308151080434318",
     photos: [
       gallery(2, "exterior-2", "Front view of Villa No. 2"),
@@ -179,8 +175,8 @@ export const FAQS: { q: string; a: string }[] = [
     a: "Both villas accommodate up to 6 guests each. Each villa is a 2 BHK with two bedrooms and two bathrooms.",
   },
   {
-    q: "What are the sleeping arrangements for the 5th and 6th guests?",
-    a: "The two bedrooms sleep up to 4 guests. Villa No. 1 has a king bed and a queen bed, and Villa No. 2 has two king beds. For the 5th and 6th guests, extra floor mattresses with linen are provided.",
+    q: "What are the sleeping arrangements?",
+    a: "Both bedrooms in Villa No. 1 and Villa No. 2 have a queen size bed.",
   },
   {
     q: "Can we book both villas together for a larger group?",
